@@ -335,7 +335,7 @@ Status as of 2026-12-08: **phases 0, 1, 6 and 7 are done** — see §13.1 and §
 | **2** | Consolidate `.atmosphere-base` (4 copies), tale card (3 copies), `.ambient-orb`, comment components into `components.css`                    | 3–4 d  | §5                    |
 | **3** | Spacing/radius literal migration via codemod, largest counts first                                                                           | 3–5 d  | §4 sprawl             |
 | **4** | One H1 scale; fix heading skips; add `h1` to `contribution`                                                                                  | 1 d    | §7                    |
-| **5** | Nav: give `profile` a header+nav, unify heights, fix `nav.css` imports                                                                       | 1 d    | §8                    |
+| **5** | Nav: delete the dead `nav.css` import from `profile`, `shelf`, `contribution`; child pages keep no global nav by design                      | 0.5 d  | §8                    |
 | **6** | Button defaults, delete home override, resolve the pill question                                                                             | 2 h    | §6                    |
 | **7** | Touch targets, `aria-hidden` focusables, `--font-body`                                                                                       | 1 d    | §9, §10               |
 | **8** | Token layering, dedupe fonts, CSS weight                                                                                                     | 1–2 d  | §11, §12              |

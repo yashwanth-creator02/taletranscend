@@ -17,6 +17,7 @@
 - `base.css` keeps `@source '../../**/*.{js,ts,html}';`. Removing it silently drops every utility class written under `src/pages/**`, `src/ui/**` and `src/services/**` from the build.
 - Touch targets stay at the declared floors: 44px `.btn`, 36px `.btn-sm`, 24px inline links. No new `min-height` override.
 - Every task ends with `npm run verify` green (format, lint, tokens, types, tests) before its commit.
+- `profile`, `shelf`, `contribution` and `tale` are child pages. They mount no `#app-nav`, no `#app-dock`, and never call `initNav()`; they use their own sticky header plus a `.btn-back-pill` back control wired through `safeNavigateBack`. `reader` likewise stays nav-free. Only the parent pages (`index`, `library`, `toc`, `settings`) carry the global nav.
 - Commits follow Conventional Commits, no emoji. Merging this branch into `main` needs explicit user permission.
 - Inspect visual changes through Playwright at the three configured device projects (`chromium`, `Mobile Chrome`, `Mobile Safari`), not at one width.
 - Stop the dev server when a task's verification finishes. `.dev-port` names the port; never hardcode 5173 in a committed file.
@@ -27,87 +28,89 @@ The audit text is older than the code in four places. Trust these facts over §5
 
 - Every page in `src/views/*.html` already has exactly one `<h1>`. Phase 4's "add an `h1` to contribution" is done; what remains is that each page styles its own h1 under a bespoke class (`home-hero__title`, `settings-page-title`, `error-code-title`, …) with no shared scale.
 - `.atmosphere-base` has two definitions, not four: `base.css:435` and an override at `pages/login.css:247`. There are nine call sites in markup.
-- `--nav-height` is declared once, in `tokens.css:807`. There is no per-page height override to remove. The nav problem is absence, not height.
-- The site nav is injected by `initNav()` from `src/ui/components/nav/nav.js`. It runs on home, library and toc only. `profile`, `shelf` and `contribution` import `nav.css` and never call it; `tale` imports neither. Reader opts out deliberately (`src/pages/reader/reader.js:13`) — keep it that way.
+- `--nav-height` is declared once, in `tokens.css:807`. There is no per-page height override to remove.
+- The site nav is injected by `initNav()` from `src/ui/components/nav/nav.js` on the parent pages only (`index`, `library`, `toc`, and `settings`' own sidebar). `profile`, `shelf`, `contribution` and `tale` are child pages by design — the first three still import the 43 KB `nav.css` they cannot match, and that dead import is the whole of phase 5's remaining work.
 - Emulator-based e2e already exists: `e2e/seed-emulator.mjs`, `e2e/seed-emulator.mjs`-driven specs, and `webServer` in `playwright.config.js`. Populated-state contrast can reuse it instead of needing a real sign-in.
 
 ---
 
 ## Review Focus
 
-1. **Nav injected after first paint on four newly-navigated pages.** A layout shift and a Tab-order change the audit never measured, because no nav existed to measure. A user who tabs from the address bar expects the skip link first, not an injected header.
-2. **`reader.html` must keep no site nav.** Its entry point documents the opt-out. "Consistency" must not overrule an intentional immersive surface.
+1. **A consistency pass that adds navigation where the architecture removed it.** The child pages are entered from a parent and already carry a back pill. Injecting a global header or dock onto them duplicates navigation, changes Tab order, and contradicts two written directives. Deleting the dead stylesheet import must not creep into mounting the nav it belonged to.
+2. **`reader.html` and the four child pages must keep no global nav.** `reader` documents the opt-out in its entry point; the child pages document it in `directives/`. "Consistency" must not overrule either.
 3. **Light theme is the one that breaks.** Every moved or new colour needs re-derivation in all three themes and a run of `npm run audit:contrast -- --theme light`, not just the default.
 4. **Markup rendered by JS.** Tale cards, comment lists and the dock are built in `src/pages/**/*.js`. Tailwind only generates classes it can see in scanned sources, so a class assembled from string fragments at runtime produces no rule.
 5. **Seeded data must not reach production.** The emulator connect is opt-in in `src/firebase/emulators.js`; any new automation must keep it behind that flag and must not run against a real `PROJECT_ID`.
 
 ---
 
-### Task 1: Give the four orphan pages the site nav
+### Task 1: Strip the dead global-nav stylesheet from the four child pages
+
+`profile`, `shelf`, `contribution` and `tale` are child pages: they are entered from a parent and carry their own sticky header with a `.btn-back-pill` back control driven by `safeNavigateBack` from `src/utils/navigation.ts`. They must not mount `#app-nav`, `#app-dock`, or `initNav()`. The project already documents this for two of them (`directives/tale_interactions_and_comments.md:195`, `directives/profile_and_google_api_key.md:31`). The defect is that three of them still import the 43 KB `nav.css` they can never match — a leftover from before the split.
 
 **Files:**
 
-- Modify: `src/pages/profile/profile.js` (imports `@css/nav.css` at line 6, never calls `initNav`)
-- Modify: `src/pages/shelf/shelf.js` (imports `@css/nav.css` at line 8, never calls `initNav`)
-- Modify: `src/pages/contribution/contribution.js` (imports `@css/nav.css` at line 6)
-- Modify: `src/pages/tale/tale.js` (imports neither `nav.css` nor `nav.js`)
-- Test: the `__tests__` module beside each entry (`src/pages/home/__tests__/home.test.js:7` is the pattern: `vi.mock('@ui/components/nav/nav.js', () => ({ initNav: vi.fn(), ... }))`)
-- Test: `e2e/specs/nav-presence.spec.js` (create)
+- Modify: `src/pages/profile/profile.js` (line 6, `import '@css/nav.css'`)
+- Modify: `src/pages/shelf/shelf.js` (line 8, same import)
+- Modify: `src/pages/contribution/contribution.js` (line 6, same import)
+- Leave alone: `src/pages/tale/tale.js` (already imports neither), `src/pages/reader/reader.js` (documented opt-out)
+- Test: `e2e/specs/child-pages.spec.js` (create)
 
 **Interfaces:**
 
-- Consumes: `initNav()` from `src/ui/components/nav/nav.js` — idempotent, injects the header and the mobile dock into `body`.
+- Consumes: nothing new.
 - Produces: nothing later tasks import.
 
-- [ ] **Step 1: Confirm each page's real entry file**
+- [ ] **Step 1: Confirm the entry files and that no view uses a nav.css class**
 
-Read the module `<script>` in `src/views/profile.html`, `shelf.html`, `contribution.html` and `tale.html`. `shelf/index.js` is a barrel; the entry is whichever file the view loads. Write the four confirmed paths into the commit message.
+Read the module `<script>` in `src/views/profile.html`, `shelf.html` and `contribution.html`; `shelf/index.js` is a barrel, the entry is whichever file the view loads. Then run `rg -n 'app-nav|nav-inner|nav-link|nav-brand|nav-dock|app-dock' src/views/<page>.html` for each. The only near-hit today is `pillar-nav-links` in `profile.html`, which is a profile-local class and not a reason to keep the import. Record the three confirmed entry paths in the commit message.
 
-- [ ] **Step 2: Write the failing test**
+- [ ] **Step 2: Write the failing spec**
 
-In each page's existing test module add one assertion, in the shape that module already uses for its other init calls:
+Create `e2e/specs/child-pages.spec.js`: for each of `profile, shelf, contribution, tale`, load the page, then assert three things — no `#app-nav` and no `#app-dock` exist, the page's own back control is visible (read each view for the real id: `#profile-back-btn`, `#btn-back`, `#btn-back`, `#btn-back-nav`), and no loaded stylesheet contains a `.app-nav` rule:
 
 ```js
-it('mounts the site nav', async () => {
-  await import('../profile.js'); // the entry confirmed in step 1
-  expect(initNav).toHaveBeenCalledTimes(1);
-});
+const navRules = await page.evaluate(() =>
+  [...document.styleSheets].some((sheet) => {
+    try {
+      return [...sheet.cssRules].some((r) => r.selectorText?.includes('.app-nav'));
+    } catch {
+      return false;
+    }
+  })
+);
+expect(navRules).toBe(false);
 ```
 
 - [ ] **Step 3: Run it and watch it fail**
 
+Run: `npm run e2e -- e2e/specs/child-pages.spec.js`
+Expected: FAIL on `navRules` for profile, shelf and contribution. Tale passes — it never imported the stylesheet.
+
+- [ ] **Step 4: Delete the three imports**
+
+Remove the `@css/nav.css` import line from each entry. Change nothing else, and do not add `initNav()` to any child page.
+
+- [ ] **Step 5: Re-run the spec, then the page tests**
+
+Run: `npm run e2e -- e2e/specs/child-pages.spec.js`
+Expected: 4 passes.
 Run: `npx vitest run src/pages/profile src/pages/shelf src/pages/contribution src/pages/tale`
-Expected: four failures, `initNav` called 0 times.
-
-- [ ] **Step 4: Call `initNav()` beside each page's existing init calls**
-
-Add the import from `@ui/components/nav/nav.js` and a single `initNav();` next to the page's current reveal/auth/icons calls. `tale.js` also needs `import '@css/nav.css';` in its existing `@css` import block. Do not touch `src/pages/reader/*`.
-
-- [ ] **Step 5: Re-run the tests**
-
-Run: `npx vitest run src/pages/profile src/pages/shelf src/pages/contribution src/pages/tale`
-Expected: PASS.
+Expected: PASS. The back buttons are wired by page code (`initProfileBackButton` and kin), not by the nav module, so nothing should depend on the removed import.
 
 - [ ] **Step 6: Run the touch-target audit**
 
 Run: `npm run audit:targets` with the dev server up.
-Expected: `0 failures`. The injected header and dock add focusables; none may fall under its floor. Any failure is a real nav bug — fix it in `nav.css`, not by loosening the audit.
+Expected: `0 failures`. The back pills are the interactive elements these pages actually rely on; `pages/contribution.css:121` and `pages/shelf.css:248` still carry a page-level `header.sticky .btn-back-pill` rule, so confirm those do not put the control under its floor. If they do, fix the rule, not the audit.
 
-- [ ] **Step 7: Add the cross-page e2e guard**
-
-Create `e2e/specs/nav-presence.spec.js`: for each of `index, library, shelf, toc, tale, profile, contribution`, load the page and assert the element `nav.js` actually writes is visible (read the injected markup in `src/ui/components/nav/nav.js`; use the real attribute or class, do not invent a selector). Assert `reader.html` has none of it. On one of the four new pages, also assert that the first Tab press lands in the injected nav (skip link first) — that is review focus 1's contract.
-
-Run: `npm run e2e -- e2e/specs/nav-presence.spec.js`
-Expected: 8 passes.
-
-- [ ] **Step 8: Verify and commit**
+- [ ] **Step 7: Verify and commit**
 
 Run: `npm run verify`
 Expected: all green.
 
 ```bash
-git add src/pages/profile src/pages/shelf src/pages/contribution src/pages/tale e2e/specs/nav-presence.spec.js
-git commit -m "feat(nav): mount the site nav on profile, shelf, contribution and tale"
+git add src/pages/profile src/pages/shelf src/pages/contribution e2e/specs/child-pages.spec.js
+git commit -m "refactor(css): drop the unused global-nav stylesheet from the child pages"
 ```
 
 ---
@@ -366,7 +369,7 @@ git commit -m "refactor(css): derive font families from tokens and trim the styl
 
 | Task | Fixes                                          | Effort | Depends on       |
 | ---- | ---------------------------------------------- | ------ | ---------------- |
-| 1    | Pages with no navigation (phase 5)             | 1 d    | —                |
+| 1    | Dead global-nav CSS on child pages (phase 5)   | 0.5 d  | —                |
 | 2    | Populated states unmeasured (audit constraint) | 1–2 d  | —                |
 | 3    | Competing h1 scales, heading skips (phase 4)   | 1 d    | —                |
 | 4    | Duplicated ambient + card components (phase 2) | 3–4 d  | —                |
