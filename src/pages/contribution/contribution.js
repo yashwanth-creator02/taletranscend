@@ -3,7 +3,6 @@
 // Bootstraps nav, auth, draft loading, and all editor interactions.
 import { initPageReveal, readyReveal, safeNavigateBack, createLogger } from '@/utils';
 import '@css/base.css';
-import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/contribution.css';
 

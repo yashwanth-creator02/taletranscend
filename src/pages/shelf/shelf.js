@@ -5,7 +5,6 @@ import { initPageReveal, readyReveal, setupAuthTimeout, createLogger } from '@/u
 // then hands off to interactions and renderers.
 
 import '@css/base.css';
-import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/tale-cards.css';
 import '@css/pages/shelf.css';
