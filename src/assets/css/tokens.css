@@ -47,7 +47,7 @@ html[data-app-theme='transcendental'],
      Signature mythic cosmic dark: obsidian floor, starlight & amber runes.
      ══════════════════════════════════════════════════════════════════════ */
 
-  --accent-rgb: 99 102 241; /* Indigo — primary interactive        */
+  --accent-rgb: 91 94 232; /* Indigo — primary interactive; white label clears AA (4.99:1) */
   --accent-2-rgb: 139 92 246; /* Violet — secondary / gradient pair  */
   --accent-3-rgb: 217 70 239; /* Fuchsia — gradient terminus         */
   --rune-rgb: 245 158 11; /* Amber — achievements, highlights    */
@@ -101,7 +101,7 @@ html[data-app-theme='transcendental'],
 
   --text-primary: #e2e8f0;
   --text-secondary: #94a3b8;
-  --text-muted: #6f7c93;
+  --text-muted: #7d8aa0; /* 5.36:1 on the base floor, 4.88:1 on card  */
   --text-disabled: #334155;
   --text-on-accent: #ffffff;
   --on-accent-small: #030305; /* Contexts: small 11-12px text on accent fills (chapter badges, avatar initials, Post button) */
@@ -292,9 +292,9 @@ html[data-app-theme='dark'],
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #7b8ba3;
+  --text-muted: #8b99b0;
   --text-disabled: #475569;
-  --text-on-accent: #ffffff;
+  --text-on-accent: #0b0d13; /* midnight's accent is a light indigo: white on it is 2.98:1 */
   --on-accent-small: #0b0d13;
 
   --border-subtle: rgb(var(--light-rgb) / 0.04);
@@ -464,7 +464,7 @@ html[data-app-theme='light'],
   --text-primary: #1c2530;
   --text-secondary: #475569;
   --text-muted: #475569;
-  --text-disabled: #94a3b8;
+  --text-disabled: #5a6779; /* 4.57:1 on the darkest vellum surface */
   --text-on-accent: #ffffff;
   --on-accent-small: #1c2530;
 
@@ -512,9 +512,9 @@ html[data-app-theme='light'],
   --card-elevated-bg: var(--grey-900);
 
   /* Diversified Mythic Accents — soothing, archival, nature & lore */
-  --mythic-gold: #b45309; /* Burnished amber rune */
-  --mythic-gold-bg: rgb(180 83 9 / 0.08);
-  --mythic-gold-border: rgb(180 83 9 / 0.22);
+  --mythic-gold: #92400e; /* Burnished amber — 5.6:1 on the darkest vellum surface */
+  --mythic-gold-bg: rgb(146 64 14 / 0.08);
+  --mythic-gold-border: rgb(146 64 14 / 0.22);
 
   --mythic-sage: #166534; /* Folklore forest / herbalist green */
   --mythic-sage-bg: rgb(22 101 52 / 0.08);

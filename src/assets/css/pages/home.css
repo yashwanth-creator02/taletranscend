@@ -143,10 +143,10 @@
 
 .home-search__submit {
   flex: none;
+  /* Pill matches the .home-search container, which is itself --radius-full. */
   border-radius: var(--radius-full);
   padding: var(--space-2) var(--space-5);
   font-size: var(--text-xs);
-  min-height: 40px;
 }
 
 @media (max-width: 24rem) {
@@ -284,7 +284,6 @@
 }
 
 .home-hero__actions .btn-sm {
-  min-height: 38px;
   padding: var(--space-1) var(--space-4);
   font-size: var(--text-xs);
   border-radius: var(--radius-xs);
@@ -679,6 +678,24 @@
   height: 0.6875rem;
 }
 
+/* The reliquary's only real link is sr-only so the whole inspector reads as one
+   target to sighted users. Keyboard focus must still reveal a usable target,
+   otherwise tabbing lands on an invisible 1x1 stop (WCAG 2.4.7, 2.5.8). */
+.relic-inspector a.sr-only:focus {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 24px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  margin-top: var(--space-2);
+  color: var(--accent-tint);
+  text-decoration: underline;
+}
+
 /* ── Hero & Reliquary Responsive Layout & Balance ─────────────────────── */
 
 @media (max-width: 64rem) {
@@ -881,7 +898,6 @@
 .home-section__cta {
   flex: none;
   border-radius: var(--radius-full);
-  min-height: 38px;
   padding: var(--space-1) var(--space-4);
   font-size: var(--text-xs);
 }
@@ -1205,7 +1221,6 @@
 .home-cta__form .btn {
   flex: none;
   border-radius: var(--radius-full);
-  min-height: 42px;
   padding: var(--space-1) var(--space-4);
   font-size: var(--text-xs);
 }
@@ -1296,14 +1311,12 @@
   align-self: flex-start;
   margin-left: 0;
   border-radius: var(--radius-full);
-  min-height: 34px;
   padding: var(--space-1) var(--space-4);
 }
 
 @media (max-width: 28rem) {
   .home-cta__scribe-btn {
     width: 100%;
-    min-height: 40px;
     justify-content: center;
   }
 }

@@ -383,6 +383,56 @@ Still outside the guardrail, and still open: raw hex/`rgba()` literals in
 markup (199 hex + 153 `rgba()` occurrences), spacing and radius literals in
 page stylesheets, and the `rgb(R G B)` space form in CSS.
 
+### 13.2 What phases 6 and 7 changed (2026-12-08)
+
+**Buttons resolve to two heights, never five.** `components.css` already
+declared `.btn { min-height: 44px }` and `.btn-sm { min-height: 36px }`, but six
+page rules in `home.css` overrode them with 34, 38, 40 and 42 px. The overrides
+are gone, so every `.btn` is 44 px and every `.btn-sm` is 36 px. 24 px is the
+WCAG 2.2 AA floor (2.5.8) and 44 px the house default; both comments now say so
+and name the script that enforces them.
+
+**Inline text links get a real target.** `login.html`'s forgot-password and
+toggle-auth buttons and the `toc.html` breadcrumb were single-line links a few
+pixels tall. They now carry `inline-flex min-h-6 items-center`, which is 24 px —
+the AA floor for inline text targets, without changing the visual line height.
+
+**The home reliquary's only link was an invisible stop.** `#relic-inspector-link`
+is `sr-only` so the inspector reads as one target for sighted users, which left
+keyboard users tabbing onto a 1x1 element. `.relic-inspector a.sr-only:focus`
+now drops the clip, restores inline flow and shows the link underlined on
+focus (2.4.7, 2.5.8).
+
+**`scripts/audit-targets.mjs`.** Measures every focusable element on each page
+against its floor — 24 px by default, 36 px for `.btn-sm`, 44 px for `.btn` —
+and exits 1 on a violation. `npm run audit:targets`. Current state: 337
+elements across 10 pages, 0 failures.
+
+**The contrast harness was measuring the wrong pages.** A fresh browser context
+with no `tt_has_visited` redirects every page to the login gate, so the first
+runs measured the gate ten times and reported 0 failures. Fixed by seeding the
+flag; the honest measurement then found 9 light-theme failures, all fixed at
+the token or call site: `--mythic-gold` `#b45309 → #92400e` (5.6:1 on the
+darkest vellum), `--text-disabled` `#94a3b8 → #5a6779` (4.57:1), and two
+contribution sidebar labels that composited `--a-11` (80 %) over a light panel.
+
+**All three themes now measure at zero.** Running the corrected harness per
+theme surfaced 3 dark-theme and 41 transcendental-theme failures, all from the
+same class of cause:
+
+| Cause                                                                                                  | Fix                                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `--text-muted` sat just under 4.5 on its own floor (4.44 transcendental, 4.07 dark)                    | `#7d8aa0` and `#8b99b0`                                                                                   |
+| Inactive tabs used `rgb(--text-secondary-rgb / 0.6)` — an alpha ladder step, which is not a text token | `var(--text-muted)` in `profile.css` and `shelf.css`                                                      |
+| White on a light indigo fill: 4.47 transcendental, 2.98 dark                                           | transcendental accent `#6366f1 → #5b5ee8` (white 4.99); dark `--text-on-accent` `#ffffff → #0b0d13` (6.5) |
+| `var(--accent)` used as text on a dark card (4.09)                                                     | `var(--accent-tint)` — the token that exists for accent text                                              |
+| Decorative rune glyphs at 40 % alpha                                                                   | `aria-hidden="true"`, which is what they are                                                              |
+
+Light: 718 text nodes, 0 failures. Dark: 0. Transcendental: 0. Note that
+`dark:` Tailwind variants key off `prefers-color-scheme`, not `data-app-theme`,
+so they never fired on this app's own dark themes; one such dead variant in
+`library.html` was replaced with the theme-aware token.
+
 ---
 
 ## 14. What not to change

@@ -19,6 +19,8 @@ This document provides high-signal instructions for agent sessions to quickly un
 - **Run E2E Tests (Playwright)**: `npm run e2e`
 - **Lint**: `npm run lint`
 - **Lint Design Tokens**: `npm run lint:tokens` (fails on any raw colour literal outside `tokens.css`)
+- **Audit Contrast (needs dev server)**: `npm run audit:contrast -- --theme light|dark|transcendental`
+- **Audit Touch Targets (needs dev server)**: `npm run audit:targets`
 - **Format**: `npm run format`
 - **Run All Checks (Format, Lint, Tokens, Types, Tests)**: `npm run verify`
 - **Type Check**: `npm run type-check`

@@ -139,7 +139,12 @@ let total = 0;
 
 for (const page of pages) {
   const context = await browser.newContext();
-  await context.addInitScript((value) => localStorage.setItem('tt_app_theme', value), theme);
+  // Without tt_has_visited every page redirects a fresh context to login.html,
+  // so the whole run would measure the login gate once per page name.
+  await context.addInitScript((value) => {
+    localStorage.setItem('tt_has_visited', 'true');
+    localStorage.setItem('tt_app_theme', value);
+  }, theme);
   const tab = await context.newPage();
   const errors = [];
   tab.on('pageerror', (e) => errors.push(String(e)));

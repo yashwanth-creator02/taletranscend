@@ -1,5 +1,5 @@
-/* src/assets/css/pages/shelf.css
-   The Scribe's Vault — TaleTranscend Shelf
+﻿/* src/assets/css/pages/shelf.css
+   The Scribe's Vault â€” TaleTranscend Shelf
    Strictly compliant with tokens.css. Zero raw hex or rgb literals.
 */
 
@@ -106,7 +106,7 @@ body.page-shelf #mobile-dock-container {
   color: var(--toast-warning-fg);
 }
 
-/* ── Atmosphere & Particle Field ───────────────────────── */
+/* â”€â”€ Atmosphere & Particle Field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .atmosphere-base {
   position: fixed;
   inset: 0;
@@ -161,7 +161,7 @@ body.page-shelf #mobile-dock-container {
   pointer-events: none;
 }
 
-/* ── Vault Hero Card ───────────────────────── */
+/* â”€â”€ Vault Hero Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .vault-hero-card {
   background: var(--surface-gradient-strong);
   backdrop-filter: blur(28px) saturate(170%);
@@ -192,10 +192,10 @@ body.page-shelf #mobile-dock-container {
   background: linear-gradient(90deg, rgb(var(--rune-rgb) / var(--a-10)), transparent);
 }
 
-/* ── Vault Tab Pills ───────────────────────── */
+/* â”€â”€ Vault Tab Pills â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .shelf-tab {
   position: relative;
-  color: rgb(var(--text-secondary-rgb) / var(--a-10));
+  color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
   transition:
@@ -221,7 +221,7 @@ body.page-shelf #mobile-dock-container {
   box-shadow: 0 0 16px rgb(var(--rune-rgb) / var(--a-04)) !important;
 }
 
-/* ── Cards & Archive Grid ───────────────────────── */
+/* â”€â”€ Cards & Archive Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 #shelf-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -294,7 +294,7 @@ body.page-shelf #mobile-dock-container {
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ── Controls & Chips ───────────────────────── */
+/* â”€â”€ Controls & Chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .control-chip {
   background: rgb(var(--light-rgb) / var(--a-01));
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -312,7 +312,7 @@ body.page-shelf #mobile-dock-container {
   border-color: rgb(var(--rune-rgb) / var(--a-07));
 }
 
-/* ── Options Popup Menu ───────────────────────── */
+/* â”€â”€ Options Popup Menu â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .options-menu {
   position: absolute;
   top: 100%;
@@ -378,7 +378,7 @@ body.page-shelf #mobile-dock-container {
   opacity: 0.7;
 }
 
-/* ── Sort Popup Panel ───────────────────────── */
+/* â”€â”€ Sort Popup Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 #sort-panel {
   z-index: 1000 !important;
   background: rgb(var(--bg-overlay-rgb) / 0.98) !important;
@@ -447,7 +447,7 @@ body.page-shelf #mobile-dock-container {
   box-shadow: 0 0 15px var(--rune);
 }
 
-/* ── Light Mode Polish ───────────────────────────────────────────── */
+/* â”€â”€ Light Mode Polish â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 [data-app-theme='light'] .vault-hero-card {
   background: var(--bg-elevated);

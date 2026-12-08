@@ -92,7 +92,11 @@ function _buildReliquaryMarkup(artifacts) {
           Chronicle: ${escapeHtml(defaultItem.taleTitle)}
         </p>
         <p id="relic-inspector-lore" class="sr-only">${escapeHtml(defaultItem.lore)}</p>
-        <a id="relic-inspector-link" href="${escapeHtml(defaultItem.readUrl)}" class="sr-only">
+        <a
+          id="relic-inspector-link"
+          href="${escapeHtml(defaultItem.readUrl)}"
+          class="sr-only"
+        >
           Explore ${escapeHtml(defaultItem.title)}
         </a>
       </div>

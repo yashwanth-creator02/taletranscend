@@ -17,6 +17,7 @@
     "lint:fix": "eslint . --fix",
     "lint:tokens": "node scripts/lint-tokens.mjs",
     "audit:contrast": "node scripts/audit-contrast.mjs",
+    "audit:targets": "node scripts/audit-targets.mjs",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

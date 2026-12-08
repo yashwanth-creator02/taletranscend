@@ -459,7 +459,7 @@
 }
 
 .scribe-sidebar-btn--oracle {
-  color: rgb(var(--accent-light-rgb) / var(--a-11));
+  color: rgb(var(--accent-light-rgb));
   background: rgb(var(--accent-rgb) / var(--a-03));
   border-color: rgb(var(--accent-rgb) / var(--a-05));
 }
@@ -470,7 +470,7 @@
 }
 
 .scribe-sidebar-btn--rune {
-  color: rgb(var(--rune-rgb) / var(--a-11));
+  color: rgb(var(--rune-rgb));
 }
 
 .scribe-sidebar-btn--rune:hover:not(:disabled) {

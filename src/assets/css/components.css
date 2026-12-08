@@ -103,8 +103,11 @@
   cursor: pointer;
   user-select: none;
   border: 1px solid transparent;
-  /* Never smaller than the WCAG 2.5.5 target size, however tight the
-     padding a page passes in. */
+  /* WCAG 2.2 AA (2.5.8) requires 24x24 CSS px; 44px is the house default
+     because it also satisfies AAA 2.5.5 and suits the mythic, low-density
+     layout. Pages must not override this or .btn-sm below — pick the variant
+     instead, so every button in the app resolves to 44px or 36px and never
+     to an ad-hoc 34/38/40/42. scripts/audit-targets.mjs enforces both. */
   min-height: 44px;
   transition:
     background var(--transition-fast),
@@ -292,6 +295,8 @@
   --btn-pad-y: var(--space-2);
   --btn-pad-x: var(--space-4);
   font-size: var(--text-xs);
+  /* The one sanctioned step below the 44px default: dense toolbars and card
+     actions. Still clears WCAG 2.2 AA (24px) with room to spare. */
   min-height: 36px;
 }
 
