@@ -326,7 +326,7 @@ A single page's stylesheet is 2.6× the size of the entire design system. This i
 
 Ordered by impact per day of effort. Phases 0 and 1 are what I would do first.
 
-Status as of 2026-11-15: **phases 0 and 1 are done** — see §13.1. Phases 2–8 are open.
+Status as of 2026-12-08: **phases 0, 1, 6 and 7 are done** — see §13.1 and §13.2. Phases 2, 3, 4, 5 and 8 are open.
 
 | Phase | Work                                                                                                                                         | Effort | Closes                |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------- |
