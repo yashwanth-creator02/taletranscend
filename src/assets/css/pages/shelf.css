@@ -34,7 +34,9 @@ body.page-shelf #mobile-dock-container {
   position: relative;
   aspect-ratio: 16 / 10;
   max-height: 11rem;
-  background: rgb(var(--bg-overlay-rgb));
+  /* Dark plate: covers that fail to load still carry white badges and progress
+     text here, which would be unreadable on the light theme's surface. */
+  background: rgb(var(--dark-rgb) / 0.9);
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
   overflow: hidden;
@@ -86,8 +88,13 @@ body.page-shelf #mobile-dock-container {
 }
 
 [data-app-theme='light'] .shelf-card__media {
-  background: var(--bg-overlay);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+/* Badges sit on the media plate, which is dark in every theme, so they take the
+   cover-art text colour instead of the light surface's dark accent. */
+[data-app-theme='light'] .shelf-card__media .badge {
+  color: var(--book-cover-meta-val);
 }
 
 [data-app-theme='light'] .shelf-card__img {

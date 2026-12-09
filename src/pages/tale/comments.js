@@ -668,7 +668,7 @@ function _renderComment(c) {
   const isTaleAuthor = Boolean(_taleAuthorId && c.authorId && c.authorId === _taleAuthorId);
   const authorBadgeHtml =
     isTaleAuthor && !isDeleted
-      ? `<span class="author-tag" style="font-size:8px;padding:1px 5px;border-radius:4px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:rgb(var(--accent-rgb));font-weight:700;text-transform:uppercase;letter-spacing:0.08em">Author</span>`
+      ? `<span class="author-tag" style="font-size:8px;padding:1px 5px;border-radius:4px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:var(--accent-tint);font-weight:700;text-transform:uppercase;letter-spacing:0.08em">Author</span>`
       : '';
   const isEdited = Boolean(c.isEdited) && !isDeleted;
   const editedBadgeHtml = isEdited
@@ -770,7 +770,7 @@ function _renderComment(c) {
     <div class="comment-card animate-fade-in mb-5 last:mb-0" id="comment-${c.id}">
       <div class="flex justify-between items-start mb-3 gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="comment-avatar" style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--accent-contrast, #fff);width:32px;height:32px;font-size:11px;font-weight:700;background:var(--accent);box-shadow:0 0 16px -4px rgb(var(--accent-rgb) / var(--a-50, 0.5));font-family:var(--font-serif);letter-spacing:0.06em;flex-shrink:0">${initials}</div>
+          <div class="comment-avatar" style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--accent-tint);width:32px;height:32px;font-size:11px;font-weight:700;background:rgb(var(--accent-rgb) / var(--a-16));box-shadow:none;font-family:var(--font-serif);letter-spacing:0.06em;flex-shrink:0">${initials}</div>
           <div class="min-w-0 leading-tight">
             <div class="flex items-center gap-2 flex-wrap" id="comment-tags-${c.id}">
               <p class="text-sm font-semibold text-[var(--text-primary)] truncate">${escapeHtml(c.authorName)}</p>
@@ -816,7 +816,7 @@ function _renderReply(r, childrenHtml = '', currentDepth = 1) {
   const isTaleAuthor = Boolean(_taleAuthorId && r.authorId && r.authorId === _taleAuthorId);
   const authorBadgeHtml =
     isTaleAuthor && !isDeleted
-      ? `<span class="author-tag" style="font-size:7px;padding:1px 4px;border-radius:3px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:rgb(var(--accent-rgb));font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Author</span>`
+      ? `<span class="author-tag" style="font-size:7px;padding:1px 4px;border-radius:3px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:var(--accent-tint);font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Author</span>`
       : '';
   const isEdited = Boolean(r.isEdited) && !isDeleted;
   const editedBadgeHtml = isEdited

@@ -1166,7 +1166,7 @@ body.focus-mode #top-bar-focus:hover {
   height: 20px;
   border-radius: 50%;
   background: var(--reader-accent);
-  color: var(--reader-accent-contrast);
+  color: var(--reader-accent-contrast-small);
   font-size: 12px;
 }
 
@@ -1329,7 +1329,7 @@ body.focus-mode #top-bar-focus:hover {
   padding: 0.375rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--reader-accent-contrast);
+  color: var(--reader-accent-contrast-small);
   border: none;
   cursor: pointer;
   transition: opacity var(--dur-base);
@@ -1801,7 +1801,7 @@ body.focus-mode #top-bar-focus:hover {
   padding: 0.25rem 0.625rem;
   font-size: 11px;
   font-weight: 500;
-  color: var(--reader-accent-contrast);
+  color: var(--reader-accent-contrast-small);
   border: none;
   cursor: pointer;
 }
@@ -1840,7 +1840,7 @@ body.focus-mode #top-bar-focus:hover {
   height: 48px;
   border-radius: 50%;
   background: var(--reader-accent);
-  color: var(--reader-accent-contrast);
+  color: var(--reader-accent-contrast-small);
   border: none;
   cursor: pointer;
   box-shadow: 0 0 28px -6px rgb(var(--reader-accent-rgb) / var(--a-10));
@@ -2052,7 +2052,7 @@ body.focus-mode #top-bar-focus:hover {
 
 .toc-number.current {
   background: var(--reader-accent);
-  color: var(--reader-accent-contrast);
+  color: var(--reader-accent-contrast-small);
 }
 .toc-number:not(.current) {
   background: var(--reader-btn-hover);

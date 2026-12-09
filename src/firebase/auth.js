@@ -34,6 +34,14 @@ const log = createLogger('Auth');
 
 export const auth = getAuth(app);
 
+// Dev-only: the e2e contrast harness must know the anonymous uid before it can
+// seed user-scoped documents. Nothing in the UI reads this.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  onAuthStateChanged(auth, (user) => {
+    window.__ttUserId = user?.uid ?? null;
+  });
+}
+
 /**
  * Initializes authentication for the application.
  * Reuses an existing anonymous session if one exists in the browser;

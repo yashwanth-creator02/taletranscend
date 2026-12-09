@@ -118,9 +118,18 @@ also re-derived because they failed AA on their own surfaces: `--success`
 2.06:1, `--rune` 2.88:1, `--danger` 3.40:1. `scripts/audit-contrast.mjs`
 (`npm run audit:contrast`) measures the rendered result per page and theme;
 run it after any colour or theme change. It reports 0 failures on the static
-shell of every page, but a populated page needs an authenticated Firebase
-session, which the headless harness cannot establish — so populated-state
-verification still has to be run in a real browser.
+shell of every page. Populated surfaces - tale cards, comment threads, chapter
+bodies, bookmarks - are measured by `e2e/specs/contrast.spec.js`, which runs
+against the Firebase emulators so the populated state is reachable headlessly:
+
+```powershell
+npx firebase emulators:exec --only firestore,auth --project demo-taletranscend `
+  "node e2e/seed-emulator.mjs && npm run e2e -- e2e/specs/contrast.spec.js --project=chromium"
+```
+
+The spec skips unless the project id is `demo-*` and the emulator flag is set,
+so it can never report on production data. Both harnesses share the measurement
+in `scripts/lib/contrast.mjs`.
 
 **Still unguarded (measured 2026-11-13):** roughly 70% of spacing declarations
 and 49% of radius declarations in page stylesheets bypass the token layer, and

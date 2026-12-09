@@ -44,7 +44,7 @@ export function applyNavigation(nav) {
       </div>
       <i data-lucide="chevron-right" class="shrink-0" style="width:20px;height:20px;color:var(--accent-tint);transition:transform 200ms"></i>
     </button>`
-    : `<div class="chapter-nav-end glass flex flex-wrap items-center justify-center gap-3 rounded-2xl p-4 text-xs" style="color:var(--text-muted)">
+    : `<div class="chapter-nav-end glass flex flex-wrap items-center justify-center gap-3 rounded-2xl p-4 text-xs" style="color:var(--reader-muted)">
         <span>End of ${escapeHtml(readerState.taleTitle)}</span>
         <button class="chapter-nav-end-link" type="button" data-back-to-tale>
           Back to tale

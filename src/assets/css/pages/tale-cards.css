@@ -725,7 +725,7 @@
 [data-app-theme='light'] .badge-era {
   background: var(--surface-4);
   border-color: var(--border-accent);
-  color: var(--accent);
+  color: var(--accent-tint);
 }
 
 [data-app-theme='light'] .badge-finished {

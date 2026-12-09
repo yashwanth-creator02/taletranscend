@@ -61,11 +61,11 @@ The audit text is older than the code in four places. Trust these facts over §5
 - Consumes: nothing new.
 - Produces: nothing later tasks import.
 
-- [ ] **Step 1: Confirm the entry files and that no view uses a nav.css class**
+- [x] **Step 1: Confirm the entry files and that no view uses a nav.css class**
 
 Read the module `<script>` in `src/views/profile.html`, `shelf.html` and `contribution.html`; `shelf/index.js` is a barrel, the entry is whichever file the view loads. Then run `rg -n 'app-nav|nav-inner|nav-link|nav-brand|nav-dock|app-dock' src/views/<page>.html` for each. The only near-hit today is `pillar-nav-links` in `profile.html`, which is a profile-local class and not a reason to keep the import. Record the three confirmed entry paths in the commit message.
 
-- [ ] **Step 2: Write the failing spec**
+- [x] **Step 2: Write the failing spec**
 
 Create `e2e/specs/child-pages.spec.js`: for each of `profile, shelf, contribution, tale`, load the page, then assert three things — no `#app-nav` and no `#app-dock` exist, the page's own back control is visible (read each view for the real id: `#profile-back-btn`, `#btn-back`, `#btn-back`, `#btn-back-nav`), and no loaded stylesheet contains a `.app-nav` rule:
 
@@ -82,28 +82,28 @@ const navRules = await page.evaluate(() =>
 expect(navRules).toBe(false);
 ```
 
-- [ ] **Step 3: Run it and watch it fail**
+- [x] **Step 3: Run it and watch it fail**
 
 Run: `npm run e2e -- e2e/specs/child-pages.spec.js`
 Expected: FAIL on `navRules` for profile, shelf and contribution. Tale passes — it never imported the stylesheet.
 
-- [ ] **Step 4: Delete the three imports**
+- [x] **Step 4: Delete the three imports**
 
 Remove the `@css/nav.css` import line from each entry. Change nothing else, and do not add `initNav()` to any child page.
 
-- [ ] **Step 5: Re-run the spec, then the page tests**
+- [x] **Step 5: Re-run the spec, then the page tests**
 
 Run: `npm run e2e -- e2e/specs/child-pages.spec.js`
 Expected: 4 passes.
 Run: `npx vitest run src/pages/profile src/pages/shelf src/pages/contribution src/pages/tale`
 Expected: PASS. The back buttons are wired by page code (`initProfileBackButton` and kin), not by the nav module, so nothing should depend on the removed import.
 
-- [ ] **Step 6: Run the touch-target audit**
+- [x] **Step 6: Run the touch-target audit**
 
 Run: `npm run audit:targets` with the dev server up.
 Expected: `0 failures`. The back pills are the interactive elements these pages actually rely on; `pages/contribution.css:121` and `pages/shelf.css:248` still carry a page-level `header.sticky .btn-back-pill` rule, so confirm those do not put the control under its floor. If they do, fix the rule, not the audit.
 
-- [ ] **Step 7: Verify and commit**
+- [x] **Step 7: Verify and commit**
 
 Run: `npm run verify`
 Expected: all green.
@@ -129,11 +129,11 @@ git commit -m "refactor(css): drop the unused global-nav stylesheet from the chi
 - Produces: `measureContrast(tab) -> Promise<Array<{ selector, text, fg, bg, ratio, required }>>` in `scripts/lib/contrast.mjs`, with failures being entries where `ratio < required`.
 - Consumes: the e2e `webServer` and emulator harness already in `playwright.config.js`.
 
-- [ ] **Step 1: Extract the measurement function**
+- [x] **Step 1: Extract the measurement function**
 
 Move the DOM walk, colour resolution and ratio maths out of `scripts/audit-contrast.mjs` into `scripts/lib/contrast.mjs` with no behaviour change. Run `npm run audit:contrast` before and after the move against the same theme and confirm the same failure and pass counts.
 
-- [ ] **Step 2: Write the failing spec**
+- [x] **Step 2: Write the failing spec**
 
 `e2e/specs/contrast.spec.js`: for each page × each of `light`, `dark`, `transcendental`, set the theme through the same storage key the harness already writes (`tt_app_theme`, `scripts/audit-contrast.mjs:146`), load the page against the seeded emulator, wait for the populated state (a card, a row or a comment list — assert the container is non-empty before measuring), then assert every measured node meets its ratio.
 
@@ -143,21 +143,21 @@ expect(failures).toEqual([]);
 
 The spec must refuse to run against a real project: if `process.env.GCLOUD_PROJECT` is not a `demo-*` id (the guard `e2e/seed-emulator.mjs:7` already uses), skip with a message rather than measuring whatever production answers.
 
-- [ ] **Step 3: Run it and record what it finds**
+- [x] **Step 3: Run it and record what it finds**
 
 Run: `npm run e2e -- e2e/specs/contrast.spec.js`
 Expected: FAIL, with a list of populated-state failures the static script could never see. Copy that list into the commit message.
 
-- [ ] **Step 4: Fix each failure at the cause**
+- [x] **Step 4: Fix each failure at the cause**
 
 Token re-derivation in `tokens.css` when the pair is used app-wide; a call-site move to an existing token (`--text-muted`, `--accent-tint`) when only one component is wrong. Follow the §13.2 pattern. Re-run step 3 after each group of fixes.
 
-- [ ] **Step 5: Confirm the static run is unchanged**
+- [x] **Step 5: Confirm the static run is unchanged**
 
 Run: `npm run audit:contrast -- --theme light` (and `dark`, `transcendental`)
 Expected: `0 failures` each, same counts as before the extraction.
 
-- [ ] **Step 6: Verify and commit**
+- [x] **Step 6: Verify and commit**
 
 Run: `npm run verify`
 
