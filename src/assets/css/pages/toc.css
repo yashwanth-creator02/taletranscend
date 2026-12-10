@@ -27,7 +27,7 @@
 }
 
 .toc-stat-card__number {
-  font-family: var(--font-cinzel);
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.2;

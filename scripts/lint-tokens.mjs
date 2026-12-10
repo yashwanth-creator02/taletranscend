@@ -104,6 +104,31 @@ for (const file of walk(join(ROOT, 'src'), ['.css'])) {
   }
 }
 
+// Font families follow the same rule as colour: the three stacks in tokens.css
+// are the vocabulary, and a page declaring its own is how the app ended up with
+// seven spellings of "serif" and a `var(--font-cinzel)` that was never defined.
+// Only tokens.css may name a family.
+{
+  const FONT_FAMILY = /(^|[\s;{])font-family\s*:\s*([^;{}]+);/g;
+  for (const file of walk(join(ROOT, 'src/assets/css'), ['.css'])) {
+    const rel = relative(ROOT, file).split('\\').join('/');
+    if (SKIP_TOKEN_LITERALS.has(rel)) continue;
+    const css = readFileSync(file, 'utf8');
+    let m;
+    while ((m = FONT_FAMILY.exec(css))) {
+      const value = m[2].trim();
+      if (/^(?:var\(--[\w-]*font[\w-]*(?:,\s*[\w-]+)?\)|inherit|unset|initial)$/i.test(value))
+        continue;
+      violations.push({
+        rel,
+        line: css.slice(0, m.index + m[1].length).split('\n').length,
+        what: 'font stack declared outside tokens.css',
+        text: value.slice(0, 60),
+      });
+    }
+  }
+}
+
 // Palette classes live in markup and in the JS that renders it, not in the
 // stylesheets, so this check has to reach beyond `.css`. Block comments are
 // blanked (preserving line numbers) because the migration notes name the old
@@ -127,7 +152,9 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
 }
 
 if (violations.length === 0) {
-  console.log('✓ token lint: no raw colour, spacing or radius literals outside the design system');
+  console.log(
+    '✓ token lint: no raw colour, spacing, radius or font literals outside the design system'
+  );
   process.exit(0);
 }
 

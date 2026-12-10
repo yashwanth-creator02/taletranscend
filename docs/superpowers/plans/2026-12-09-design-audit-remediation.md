@@ -415,23 +415,23 @@ return.
 
 - Consumes: `--font-display`, `--font-body`, `--font-mono` already declared in `tokens.css`.
 
-- [ ] **Step 1: Measure before**
+- [x] **Step 1: Measure before**
 
 Run: `npm run build`, record total `dist/assets/*.css` bytes and the largest chunk. Note how many distinct font-family stacks appear across the stylesheets.
 
-- [ ] **Step 2: Replace ad-hoc stacks with the tokens**
+- [x] **Step 2: Replace ad-hoc stacks with the tokens**
 
 Every `font-family` declaration in a page stylesheet becomes `var(--font-display)`, `var(--font-body)` or `var(--font-mono)`. A stack that cannot be expressed by one of the three is either a missing token (add it) or a mistake (delete it).
 
-- [ ] **Step 3: Fix the font loading**
+- [x] **Step 3: Fix the font loading**
 
 Keep one `<link>` per page — MPA navigation cannot share a cached stylesheet across full page loads, which is why the tags repeat. Confirm every page requests the same URL so the HTTP cache serves it, and preconnect once per document. Do not add a self-hosting migration to this task.
 
-- [ ] **Step 4: Measure after**
+- [x] **Step 4: Measure after**
 
 Run: `npm run build` again. Record both numbers, and which files shrank or grew, in `docs/DESIGN_AUDIT.md` §13 as a new subsection.
 
-- [ ] **Step 5: Verify and commit**
+- [x] **Step 5: Verify and commit**
 
 Run: `npm run verify` and `npm run audit:contrast -- --theme light`
 
@@ -439,6 +439,32 @@ Run: `npm run verify` and `npm run audit:contrast -- --theme light`
 git add src/assets/css src/views docs/DESIGN_AUDIT.md
 git commit -m "refactor(css): derive font families from tokens and trim the stylesheets"
 ```
+
+---
+
+**What was there (Step 1).** 93 `font-family` declarations already used a
+token; six did not: `'Cinzel', serif` twice, `'Merriweather', 'Georgia', serif`
+twice, `ui-monospace, 'JetBrains Mono', monospace` twice. A seventh was
+`var(--font-cinzel)`, a token defined nowhere - the declaration resolved to
+nothing and `toc`'s stat card quietly rendered Inter among Cinzel headings.
+Total `dist/assets/*.css` before: 454,406 bytes.
+
+**Stacks and loading (Steps 2-3).** All six ad-hoc stacks now use the token,
+and `--font-cinzel` now asks for `--font-display`. `contribution.html` was
+requesting Cinzel 900 and Merriweather italic 300 that nothing on the page uses
+(`font-weight: 900` there is on `.chapter-row__num`, body text), so it moved to
+the shared URL: 20 of 21 entry points now ask for the same stylesheet.
+`settings.html` keeps its two extra families, Crimson Pro and EB Garamond,
+because that page previews the reader's font picker - the families are content
+there, not decoration. `lint:tokens` now rejects a font stack outside
+`tokens.css`, allowing any `var(--*font*)` including the reader's
+`--reader-font-family` indirection.
+
+**Measured after (Step 4).** 454,406 -> 454,365 bytes, recorded in
+`docs/DESIGN_AUDIT.md` §13.3. The plan's premise - that font sprawl was a weight
+problem - was wrong: a token reference and the literal it replaces are the same
+length. The weight is `epub.css` (140 KB) and `settings.css` (75 KB), now
+recorded in §12 as a separate job rather than folded into this one.
 
 ---
 

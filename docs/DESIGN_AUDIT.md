@@ -320,6 +320,15 @@ Consequences:
 
 A single page's stylesheet is 2.6× the size of the entire design system. This is a symptom of §4 (values inlined per page instead of composed from tokens) more than a problem in itself, but it means no one can review a style change end to end.
 
+**Measured again 2026-12-11**, after the spacing, radius and font migrations:
+\dist/assets/\*.css\ totals 454 KB across 12 files. \epub.css\ 140 KB and
+\settings.css\ 75 KB (99 KB source) are 47% of it; the token migration moved
+the total by less than a kilobyte, because a token reference and the literal it
+replaced are the same length. Cutting weight is therefore a separate job with
+its own risk: \settings.css\ needs its duplicated panel rules collapsed, and
+\epub.css\ needs splitting so the reader does not ship all of it. Neither was
+attempted in the token work.
+
 ---
 
 ## 13. Remediation plan
@@ -434,6 +443,38 @@ so they never fired on this app's own dark themes; one such dead variant in
 `library.html` was replaced with the theme-aware token.
 
 ---
+
+### 13.3 Fonts and CSS weight (2026-12-11)
+
+**Seven spellings of three fonts.** The stylesheets declared `--font-*` tokens
+93 times and then bypassed them six times: `'Cinzel', serif` in `nav.css` and
+`contribution.css`, `'Merriweather', 'Georgia', serif` twice in
+`contribution.css`, and `ui-monospace, 'JetBrains Mono', monospace` twice in
+`reader.css`. All six now use the token. The interesting one was
+`var(--font-cinzel)` in `toc.css` - a token that is defined nowhere, so the
+declaration resolved to nothing and the stat card inherited Inter while every
+other display surface rendered Cinzel.
+
+**One font request, twenty pages.** Twenty of the twenty-one entry points now
+share one Google Fonts URL. `contribution.html` was the odd one out for no
+reason: it asked for Cinzel 900 and Merriweather italic 300, and nothing on the
+page uses either (`font-weight: 900` there sits on `.chapter-row__num`, which
+is body text). `settings.html` still asks for two extra families, Crimson Pro
+and EB Garamond, and keeps them: that page previews the reader's font picker,
+so the families are content, not decoration.
+
+**`lint:tokens` now rejects a font stack outside `tokens.css`**, with `var()`
+values allowed to name any `--*font*` token, including the reader's
+`--reader-font-family` indirection. Same reasoning as the colour rule: seven
+spellings of "serif" happened once and a comment would not have stopped it.
+
+**Weight did not move, and the plan's framing was wrong.** Total `dist` CSS went
+from 454,406 to 454,365 bytes - 41 bytes, the length difference between the six
+stacks and their tokens. Font-family declarations are a rounding error next to
+the real weight, which is `settings.css` at 75 KB minified (99 KB source) and
+`epub.css` at 140 KB. Cutting that means splitting or rewriting those
+stylesheets, which is a different task with a different risk profile; it is
+recorded as an open item below.
 
 ## 14. What not to change
 
