@@ -142,6 +142,24 @@ Tailwind scans `src/**` explicitly via `@source '../../**/*.{js,ts,html}';` in
 without the directive every utility class written in `src/pages/**`,
 `src/ui/**` or `src/services/**` is silently dropped from the build.
 
+### Page titles and the document outline
+
+Every page carries exactly one `h1` and declares what kind it is with
+`data-title-scale`:
+
+| Value    | Meaning                                                                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`   | A hero title, styled by `.page-title` in `components.css` — one `--text-5xl` step for every page that uses it, so the page title is one component.         |
+| `inline` | An `h1` that belongs to its context and keeps its own type: the profile's user name, the reader's article title, the login card, the error status numeral. |
+| `hidden` | Screen-reader only, where the design has no title slot (the contribution editor).                                                                          |
+
+`e2e/specs/headings.spec.js` enforces this on every page at mobile and desktop
+widths: one h1, an allowlisted `data-title-scale`, no skipped heading level in
+the visible outline, the h1 no smaller than any heading below it, and one shared
+computed size across every `page` title. Headings rendered from JS templates
+count too — a level chosen in a template is as much part of the outline as one
+written in HTML.
+
 ### Multi-Theme System
 
 TaleTranscend features three global interface themes configured in `src/assets/css/tokens.css` and managed via `src/config/theme.config.js`:

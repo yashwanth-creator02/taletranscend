@@ -361,7 +361,7 @@ function renderPage(page) {
 
     <main id="main-content" class="flex-1 flex items-center justify-center px-6">
       <div class="text-center max-w-md">
-        <h1 class="error-code-title">${page.code}</h1>
+        <h1 class="error-code-title" data-title-scale="inline">${page.code}</h1>
 
         <h2 class="mt-4 text-2xl font-bold text-ink font-cinzel">${escapeHtml(page.heading)}</h2>
         <p class="mt-3 text-sm text-muted leading-relaxed">${escapeHtml(page.body)}</p>

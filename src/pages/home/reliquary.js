@@ -82,7 +82,7 @@ function _buildReliquaryMarkup(artifacts) {
         <div class="relic-inspector__row">
           <span id="relic-inspector-era" class="relic-inspector__era">${escapeHtml(defaultItem.era)}</span>
           <span class="relic-inspector__divider" aria-hidden="true">&middot;</span>
-          <h4 id="relic-inspector-title" class="relic-inspector__title">${escapeHtml(defaultItem.title)}</h4>
+          <h2 id="relic-inspector-title" class="relic-inspector__title">${escapeHtml(defaultItem.title)}</h2>
           <span class="relic-inspector__action">
             <span class="relic-inspector__action-text">Explore chronicle</span>
             <i data-lucide="arrow-right"></i>

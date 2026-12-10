@@ -805,7 +805,7 @@ export function renderAchievements(context = {}) {
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-1 mb-1">
-              <h4 class="font-cinzel text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+              <h3 class="font-cinzel text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                 ${escapeHtml(def.title)}
               </h4>
               <span class="achievement-tier-shield text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded">

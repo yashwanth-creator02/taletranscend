@@ -182,34 +182,34 @@ git commit -m "test(a11y): measure populated pages against AA through the emulat
 
 - Produces: `.page-title` in `components.css`, one clamp using the existing type scale; semantically the page's single h1.
 
-- [ ] **Step 1: Write the failing spec**
+- [x] **Step 1: Write the failing spec**
 
 `e2e/specs/headings.spec.js`: for every page, assert exactly one `<h1>`, no heading level skipped in document order (h1 → h2 → h3, never h1 → h3), and that every h1 resolves to the same computed `font-size` for the same viewport. Read the expected value from `.page-title` so the spec pins consistency, not a number.
 
-- [ ] **Step 2: Run it and record the current spread**
+- [x] **Step 2: Run it and record the current spread**
 
 Run: `npm run e2e -- e2e/specs/headings.spec.js`
 Expected: FAIL on font-size divergence, and on any skip the spec finds. Note the smallest and largest sizes.
 
-- [ ] **Step 3: Define the scale**
+- [x] **Step 3: Define the scale**
 
 In `components.css`, `.page-title` clamps between the smallest and largest existing page h1 sizes, expressed from the type tokens in `tokens.css` (add a step to the scale if the ladder has no rung for either end).
 
-- [ ] **Step 4: Move every h1 onto it and fix skips**
+- [x] **Step 4: Move every h1 onto it and fix skips**
 
 Replace each page's h1 class with `.page-title` + keep only layout utilities. Fix each reported heading skip by promoting or demoting the heading that jumps — never by deleting an `h2` that carries structure.
 
-- [ ] **Step 5: Re-run the heading spec**
+- [x] **Step 5: Re-run the heading spec**
 
 Run: `npm run e2e -- e2e/specs/headings.spec.js`
 Expected: PASS.
 
-- [ ] **Step 6: Confirm contrast did not move**
+- [x] **Step 6: Confirm contrast did not move**
 
 Run: `npm run audit:contrast -- --theme light`
 Expected: `0 failures`. A changed h1 size can change a contrast result on a gradient surface; the run is the proof it did not.
 
-- [ ] **Step 7: Verify and commit**
+- [x] **Step 7: Verify and commit**
 
 Run: `npm run verify`
 
@@ -219,6 +219,10 @@ git commit -m "refactor(design): one h1 scale and a skip-free document outline"
 ```
 
 ---
+
+**Measured spread before the change (desktop / mobile):** index 41.1/26.2, library 48/26.3, shelf 60/26.3, toc 48/26.3, tale 48/40, profile 24/18.4, settings 19.2 (hidden at mobile), login 30/22.1, contribution 12 (label). `.page-title` took the `--text-5xl` step (36-48px); the rest kept their own type and declare `data-title-scale` so the exception is written down. Every h1 declares `data-title-scale` (page | inline | hidden) and the spec fails on one that does not.
+
+**Skips found and fixed:** index h1->h4 (reliquary inspector title), shelf h1->h3 (loading state), profile h2->h4 (achievement name). Login's card title and the error shell's status numeral carry `inline`: they are not heroes, but they are still the page's only h1.
 
 ### Task 4: Consolidate the ambient field and the tale card
 

@@ -60,11 +60,6 @@
 }
 
 .home-hero__title {
-  font-family: var(--font-display);
-  font-size: clamp(1.85rem, 1.45rem + 1.4vw, 2.65rem);
-  font-weight: 700;
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
   color: var(--text-primary);
   margin-bottom: var(--space-3);
   text-align: left;
@@ -709,10 +704,6 @@
     gap: var(--space-6);
   }
 
-  .home-hero__title {
-    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
-  }
-
   .archive-reliquary {
     max-width: 25rem;
     margin-bottom: 0;
@@ -745,7 +736,6 @@
     max-width: 24ch;
     margin-inline: auto;
     margin-bottom: var(--space-2);
-    font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.05rem);
   }
 
   .home-hero__lede {
@@ -812,10 +802,6 @@
 }
 
 @media (max-width: 24rem) {
-  .home-hero__title {
-    font-size: clamp(1.4rem, 1.1rem + 1.5vw, 1.7rem);
-  }
-
   .archive-reliquary {
     max-width: 17rem;
   }

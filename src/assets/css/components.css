@@ -1207,6 +1207,20 @@
 
 /* ── Error Pages ───────────────────────────────────────────────────────── */
 
+/* Page title. The h1 of a page whose title is its hero shares one step of
+   the type scale, so "the page title" is one component instead of six
+   near-misses. Pages whose h1 is not a hero - a toolbar label, a user's
+   name, a reader-controlled article title - keep their own type and declare
+   data-title-scale on the element instead. */
+.page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-5xl);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
 .error-code-title {
   font-size: 8rem;
   line-height: 1;
