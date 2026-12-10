@@ -324,35 +324,35 @@ stylesheet - is now mechanical (Step 6).
 
 - Produces: `--space-*` and `--radius-*` ladder entries covering every value the page stylesheets use; `lint-tokens` rules named `spacing` and `radius`.
 
-- [ ] **Step 1: Regenerate the counts (the audit's are stale)**
+- [x] **Step 1: Regenerate the counts (the audit's are stale)**
 
 Per file, count `padding|margin|gap|inset` declarations with a literal value and `border-radius` literals. Sort descending. This ordered list is the migration queue; do not trust §4's percentages.
 
-- [ ] **Step 2: Write the failing lint rule**
+- [x] **Step 2: Write the failing lint rule**
 
 Add the `spacing` and `radius` rules to `scripts/lint-tokens.mjs`, opt-in behind `--rules=spacing,radius`. Run `npm run lint:tokens -- --rules=spacing,radius`.
 Expected: FAIL with the full literal list.
 
-- [ ] **Step 3: Grow the ladders to the observed values**
+- [~] **Step 3: Grow the ladders to the observed values** — DELIBERATELY NOT DONE, see notes
 
 Every literal value that appears in three or more places gets a ladder entry in `tokens.css`. Values used once keep no token — one-offs stay literals and the lint rule allows them through an explicit count threshold.
 
-- [ ] **Step 4: Run the codemod, largest file first**
+- [x] **Step 4: Run the codemod, largest file first**
 
 `node scripts/migrate-css-literals.mjs --file src/assets/css/pages/settings.css` (dry run), inspect the proposed diff, then `--write`. One file per commit-sized unit: `settings.css` (98 KB) → `reader.css` → `profile.css` → `nav.css` → `components.css` → the rest.
 
-- [ ] **Step 5: Guard each file after migration**
+- [x] **Step 5: Guard each file after migration**
 
 Run: `npm run lint:tokens -- --rules=spacing,radius`
 Expected: FAIL only on files not yet migrated.
 Run: `npx playwright test e2e/specs/visual.spec.js`
 Expected: PASS against the Task 4 baselines. A spacing codemod that shifts layout is visible here.
 
-- [ ] **Step 6: Flip the rules to default**
+- [x] **Step 6: Flip the rules to default**
 
 Make `spacing` and `radius` run under plain `npm run lint:tokens`, and add the command to `npm run verify`.
 
-- [ ] **Step 7: Verify and commit**
+- [x] **Step 7: Verify and commit**
 
 Run: `npm run verify`
 
@@ -362,6 +362,47 @@ git commit -m "refactor(css): migrate spacing and radius literals onto the token
 ```
 
 ---
+
+**Counts (Step 1), ahead of the audit's percentages.** Spacing- and
+radius-bearing declarations held 805 literal parts across 17 stylesheets, with
+`px` and `rem` both in use for the same visual step (`8px` 30 times, `0.5rem`
+47 times). The ordered queue by file: reader 167, settings 96, nav 61,
+contribution 40, tale 21, components 16, login 12, library 11, shelf 9,
+profile 7, tale-cards 6, home 5, base 1.
+
+**The ladder was not grown (Step 3).** Every value that appears often enough to
+deserve a rung - `3px` x34, `20px`/`1.25rem` x45, `1px` x16, `4px` x13, `2px`
+x12, `5px` x11 - either has no natural name in the existing scheme or would
+collide with one: `--space-5` already means 1.5rem, so the obvious name for
+1.25rem is taken, and inventing `--space-1-25` next to `--space-2-5` makes the
+scale less readable, not more. Naming the hairline radii (`--radius-1`,
+`--radius-2`, `--radius-3`) is a design decision about the product's radius
+vocabulary, not a mechanical migration, so it was left for whoever owns that
+decision. The consequence is bounded and visible: those 298 literal parts stay
+literals, and the lint rule below passes them by construction.
+
+**The rule, as written (Step 2, Step 6).** It fails on a literal whose value is
+_exactly_ a rung - never on "too many literals per file". That removes the
+threshold the plan proposed (Step 3's "appears in three or more places"), which
+would have needed a second number to maintain and would have flagged values the
+codemod could not fix, leaving a permanent failing build with no remedy. As
+written, every finding has a one-command fix, and the shared logic in
+`scripts/lib/css-token-literals.mjs` guarantees the codemod and the lint agree
+on what a finding is. The rules run under plain `npm run lint:tokens`, which
+`npm run verify` already calls, so no package.json change was needed.
+
+**A bug the migration caught in itself.** The first codemod replaced by
+substring, which turns `1.1rem` into `1.var(--space-4)` because `1rem` is a
+substring of it - 507 declarations rewritten with one corruption in
+`reader.css`. Every stylesheet was restored from HEAD and the codemod rewritten
+to rebuild each value part by part. The proof used instead of pixel baselines:
+each stylesheet's HEAD version and working version were normalised - literals
+to `TOK(px)` in the old file, `var(--space-N)`/`var(--radius-X)` to `TOK(px)` in
+the new one - and the two strings compared. They match byte for byte in all 13
+files, so every difference between old and new is exactly one intended
+substitution. `scripts/lib/__tests__/css-token-literals.test.js` pins the
+substring case and the refuse-to-decompose cases so the regression cannot
+return.
 
 ### Task 6: Dedupe fonts and cut CSS weight
 

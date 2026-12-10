@@ -131,9 +131,21 @@ The spec skips unless the project id is `demo-*` and the emulator flag is set,
 so it can never report on production data. Both harnesses share the measurement
 in `scripts/lib/contrast.mjs`.
 
-**Still unguarded (measured 2026-11-13):** roughly 70% of spacing declarations
-and 49% of radius declarations in page stylesheets bypass the token layer, and
-raw colour literals in markup (199 hex, 153 `rgba()`) sit outside the lint.
+**Spacing and radius, 2026-12-11.** `lint:tokens` now also fails on a spacing
+or radius literal whose value is exactly a rung of the ladder, because the two
+render identically and the literal is the copy that drifts when the scale
+changes. 507 declarations were migrated by `scripts/migrate-css-literals.mjs`
+(dry run by default; it rewrites only exact-value matches, and refuses any
+declaration mixing a literal with `calc()`/`clamp()` or a negative value).
+298 literal parts remain, all of values the ladder has no rung for - `3px`,
+`20px`, `1.25rem`, `1px`, `50%`, `4px`, `2px`, `5px` - so they pass by
+definition: the lint reports only what it can fix, and a page that needs a new
+step adds it in `tokens.css` first. The two rules share their logic in
+`scripts/lib/css-token-literals.mjs`, so the codemod and the lint can never
+disagree about what counts as "has a token".
+
+**Still unguarded:** raw colour literals in markup (199 hex, 153 `rgba()`) sit
+outside the lint.
 Read `docs/DESIGN_AUDIT.md` (and its §13.1 remediation log) before adding a
 new page stylesheet.
 

@@ -462,7 +462,7 @@
     opacity var(--transition-fast),
     transform var(--transition-fast);
   white-space: nowrap;
-  padding: 2px var(--space-3);
+  padding: var(--space-0-5) var(--space-3);
   border-radius: var(--radius-full);
   background: rgb(var(--bg-overlay-rgb) / 0.88);
   border: 1px solid var(--border-strong);
@@ -779,7 +779,7 @@
 
   .relic-inspector--hover-only {
     bottom: -36px;
-    padding: 2px var(--space-3);
+    padding: var(--space-0-5) var(--space-3);
     font-size: 0.625rem;
     /* The plaque is 510px wide when nowrap, so tapping a relic on a phone
        showed it clipped off both edges. Cap it to the viewport, give it a
@@ -797,7 +797,7 @@
 
   .reliquary-item__pill {
     font-size: 0.625rem;
-    padding: 2px var(--space-2);
+    padding: var(--space-0-5) var(--space-2);
   }
 }
 
@@ -1002,7 +1002,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
-  padding: 2px var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--accent-subtle);
   color: var(--accent-tint);
@@ -1285,7 +1285,7 @@
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
 }
 
 .home-cta__scribe-text {

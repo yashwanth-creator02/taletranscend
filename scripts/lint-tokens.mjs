@@ -18,10 +18,14 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tokeniseValue } from './lib/css-token-literals.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 
 const ALLOWLIST = new Set(['src/assets/css/tokens.css', 'src/assets/css/reader-themes.css']);
+
+/** The ladder itself and the alternative palettes are not call sites. */
+const SKIP_TOKEN_LITERALS = ALLOWLIST;
 
 /** Colour literals. Space-separated `rgb(R G B / A)` is the token syntax, so
  *  it is deliberately not matched — only the legacy comma form and hex. */
@@ -71,6 +75,35 @@ for (const file of walk(join(ROOT, 'src'), ['.css'])) {
   });
 }
 
+// Spacing and radius: a literal that is exactly a rung of the ladder must use
+// the token, because the two values are identical and the literal is what
+// drifts when the scale changes. Values with no rung stay literals - the ladder
+// is not being grown to accommodate every one-off measurement, and a page that
+// genuinely needs a new step adds it in tokens.css first, as with colour.
+{
+  const DECLARATION = /(^|[\s;{])([a-z-]+)\s*:\s*([^;{}]+);/g;
+  for (const file of walk(join(ROOT, 'src/assets/css'), ['.css'])) {
+    const rel = relative(ROOT, file).split('\\').join('/');
+    if (SKIP_TOKEN_LITERALS.has(rel)) continue;
+
+    const css = readFileSync(file, 'utf8');
+    let m;
+    while ((m = DECLARATION.exec(css))) {
+      const found = tokeniseValue(m[2], m[3].trim());
+      if (!found) continue;
+      const line = css.slice(0, m.index + m[1].length).split('\n').length;
+      for (const { token, literal } of found) {
+        violations.push({
+          rel,
+          line,
+          what: `${m[2]} literal with a token`,
+          text: `${literal} -> var(${token})`,
+        });
+      }
+    }
+  }
+}
+
 // Palette classes live in markup and in the JS that renders it, not in the
 // stylesheets, so this check has to reach beyond `.css`. Block comments are
 // blanked (preserving line numbers) because the migration notes name the old
@@ -94,7 +127,7 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
 }
 
 if (violations.length === 0) {
-  console.log('✓ token lint: no raw colour literals outside the design system');
+  console.log('✓ token lint: no raw colour, spacing or radius literals outside the design system');
   process.exit(0);
 }
 

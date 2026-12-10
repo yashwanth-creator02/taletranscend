@@ -207,12 +207,12 @@
 }
 
 .comment-card {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
   background: rgb(var(--dark-rgb) / 0.35);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 1rem;
+  padding: var(--space-4);
   color: var(--text-primary);
   min-width: 0;
   max-width: 100%;
@@ -228,10 +228,10 @@
 }
 
 .comment-reply-card {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
   background: rgb(var(--dark-rgb) / 0.25);
-  padding: 0.75rem;
+  padding: var(--space-3);
   color: var(--text-primary);
   min-width: 0;
   max-width: 100%;
@@ -260,11 +260,11 @@
 
 @media (max-width: 639px) {
   .comment-card {
-    padding: 0.75rem;
+    padding: var(--space-3);
   }
 
   .comment-reply-card {
-    padding: 0.5rem;
+    padding: var(--space-2);
   }
 
   .comment-reply-card .comment-replies-list,
@@ -275,11 +275,11 @@
 }
 
 .comment-inline-form {
-  margin-top: 0.5rem;
-  border-radius: 0.5rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-sm);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   background: rgb(var(--dark-rgb) / 0.35);
-  padding: 0.625rem;
+  padding: var(--space-2-5);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -304,12 +304,12 @@
 .comment-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   white-space: nowrap;
   flex-shrink: 0;
   background: transparent;
   border: none;
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   font-size: 0.75rem;
   color: var(--text-muted);
   cursor: pointer;
@@ -331,7 +331,7 @@
 }
 
 .comment-cancel-btn {
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   background: transparent;
   padding: 0.35rem 0.65rem;
   font-size: 0.75rem;
@@ -501,7 +501,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0.85rem 1rem;
+  padding: 0.85rem var(--space-4);
   border-radius: var(--radius-xl);
   background: rgb(var(--light-rgb) / var(--a-02));
   border: 1px solid rgb(var(--light-rgb) / var(--a-06));
@@ -533,7 +533,7 @@
   color: var(--text-secondary);
   opacity: 0.7;
   line-height: 1.2;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .inquiry-category-chip:hover {
@@ -598,12 +598,12 @@
 /* ── Missives & Author Mailroom ─────────────────────────────── */
 
 .filter-chip {
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem var(--space-3);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   background: rgb(var(--light-rgb) / var(--a-02));
   color: var(--text-secondary);
@@ -636,7 +636,7 @@
   background: rgb(var(--dark-rgb) / 0.35);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 1rem;
+  padding: var(--space-4);
   color: var(--text-primary);
   transition: border-color var(--dur-base) ease;
 }
@@ -649,17 +649,17 @@
   border-radius: 0.625rem;
   border: 1px solid rgb(var(--accent-rgb) / var(--a-20));
   background: rgb(var(--accent-rgb) / var(--a-06));
-  padding: 0.875rem;
+  padding: var(--space-3-5);
 }
 
 .missive-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-1-5);
   padding: 0.35rem 0.65rem;
   font-size: 11px;
   font-weight: 600;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   background: rgb(var(--light-rgb) / var(--a-02));
   color: var(--text-secondary);

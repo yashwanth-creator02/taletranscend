@@ -7,7 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     testTimeout: 15000,
-    include: ['src/**/*.test.js', 'src/**/*.test.ts'],
+    include: ['src/**/*.test.js', 'src/**/*.test.ts', 'scripts/**/*.test.js'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

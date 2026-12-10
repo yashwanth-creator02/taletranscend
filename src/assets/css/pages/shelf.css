@@ -160,7 +160,7 @@ body.page-shelf #mobile-dock-container {
 
 .ambient-orb {
   position: absolute;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   filter: blur(80px);
   opacity: 0.2;
   pointer-events: none;
@@ -193,7 +193,7 @@ body.page-shelf #mobile-dock-container {
   left: 0;
   width: 38%;
   height: 2px;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   background: linear-gradient(90deg, rgb(var(--rune-rgb) / var(--a-10)), transparent);
 }
 
@@ -230,7 +230,7 @@ body.page-shelf #mobile-dock-container {
 #shelf-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 @media (min-width: 640px) {
@@ -246,12 +246,12 @@ body.page-shelf #mobile-dock-container {
    (docs/reports/2026-10-19-mobile-audit.md, finding F2). */
 @media (max-width: 380px) {
   .page-shelf header.sticky > div {
-    gap: 4px;
-    padding-inline: 6px;
+    gap: var(--space-1);
+    padding-inline: var(--space-1-5);
   }
 
   .page-shelf header.sticky .btn-back-pill {
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
 
   .page-shelf header.sticky div:has(> .shelf-tab) {
@@ -260,8 +260,8 @@ body.page-shelf #mobile-dock-container {
   }
 
   .page-shelf header.sticky .shelf-tab {
-    gap: 2px;
-    padding-inline: 6px;
+    gap: var(--space-0-5);
+    padding-inline: var(--space-1-5);
   }
 
   .page-shelf header.sticky .btn--sm {
@@ -272,7 +272,7 @@ body.page-shelf #mobile-dock-container {
 .shelf-card {
   background: var(--surface-gradient);
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   transition:

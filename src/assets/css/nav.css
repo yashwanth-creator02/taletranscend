@@ -32,12 +32,12 @@
 .nav-inner {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--space-5);
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
+  gap: var(--space-6);
 }
 
 /* ── Branding ─────────────────────────────────────────────────────── */
@@ -51,7 +51,7 @@
 .nav-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   flex-shrink: 0;
 }
 
@@ -167,9 +167,9 @@
 .nav-primary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   background: var(--surface-1);
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: 14px;
   border: 1px solid var(--border);
   transition:
@@ -182,7 +182,7 @@
 }
 
 .nav-link {
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
   border-radius: 10px;
   font-size: 11px;
   font-weight: 800;
@@ -192,7 +192,7 @@
   letter-spacing: 0.12em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 1px solid transparent;
   transition:
     color var(--transition-base),
@@ -225,7 +225,7 @@
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* The quick-tools trigger carries the active theme accent in full: the accent
@@ -236,11 +236,11 @@
     linear-gradient(rgb(var(--dark-rgb) / var(--a-08)), rgb(var(--dark-rgb) / var(--a-08))),
     var(--accent-gradient);
   border: 1px solid transparent;
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3-5);
   border-radius: 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   color: var(--text-on-accent);
   cursor: pointer;
   flex-shrink: 0;
@@ -276,7 +276,7 @@
   font-size: 10px;
   font-weight: 700;
   background: rgb(var(--light-rgb) / var(--a-03));
-  padding: 2px 5px;
+  padding: var(--space-0-5) 5px;
   border-radius: 4px;
   border: 1px solid rgb(var(--light-rgb) / var(--a-05));
   color: var(--text-on-accent);
@@ -323,7 +323,7 @@
    now hangs off the brand mark in `.nav-brand__anchor`. */
 .nav-avatar {
   display: inline-flex;
-  margin-left: 4px;
+  margin-left: var(--space-1);
   border-radius: 50%;
   cursor: pointer;
   position: relative;
@@ -360,8 +360,8 @@
 .signin-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) 20px;
   background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
   color: var(--text-on-accent);
   text-decoration: none;
@@ -414,8 +414,8 @@
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-06));
-  border-radius: 24px;
-  padding: 10px;
+  border-radius: var(--radius-xl);
+  padding: var(--space-2-5);
   box-shadow:
     0 25px 60px rgb(var(--dark-rgb) / 0.8),
     0 0 20px rgb(var(--accent-rgb) / var(--a-03));
@@ -461,12 +461,12 @@
 }
 
 .dropdown__header {
-  padding: 16px 20px;
+  padding: var(--space-4) 20px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3-5);
   border-bottom: 1px solid rgb(var(--light-rgb) / var(--a-02));
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .dropdown__identity {
@@ -488,14 +488,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .dropdown-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
+  gap: var(--space-3);
+  padding: var(--space-3) 18px;
   border-radius: 14px;
   color: var(--text-muted);
   text-decoration: none;
@@ -526,7 +526,7 @@
 
 .dropdown-link--danger {
   color: var(--danger);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .dropdown-link--danger:hover,
@@ -684,11 +684,11 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   width: 100%;
   max-width: min(344px, calc(100vw - 24px));
   min-height: 58px;
-  padding: 0 6px;
+  padding: 0 var(--space-1-5);
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 2px;
+  gap: var(--space-0-5);
   background: rgb(var(--bg-overlay-rgb) / 0.92);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
@@ -708,7 +708,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 6px 0 9px;
+  padding: var(--space-1-5) 0 9px;
   border-radius: 10px;
   text-decoration: none;
   color: var(--text-muted);
@@ -741,7 +741,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   width: 28px;
   height: 28px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
@@ -892,10 +892,10 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-close {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   background: rgb(var(--light-rgb) / var(--a-02));
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   border-radius: 10px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -913,7 +913,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   font-weight: 700;
   color: var(--text-muted);
   background: rgb(var(--dark-rgb) / 0.4);
-  padding: 2px 5px;
+  padding: var(--space-0-5) 5px;
   border-radius: 4px;
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
   font-family: var(--font-mono);
@@ -945,8 +945,8 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: var(--space-3);
+  padding: var(--space-4) 18px;
   background: rgb(var(--dark-rgb) / 0.35);
   border-bottom: 1px solid rgb(var(--light-rgb) / var(--a-03));
   transition:
@@ -1035,7 +1035,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-list {
   max-height: 400px;
   overflow-y: auto;
-  padding: 8px 14px 14px;
+  padding: var(--space-2) var(--space-3-5) var(--space-3-5);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1044,8 +1044,8 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-group-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 10px 4px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2-5) var(--space-1);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1065,8 +1065,8 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
+  gap: var(--space-3-5);
+  padding: var(--space-2-5) var(--space-3-5);
   border-radius: var(--radius-lg, 14px);
   background: transparent;
   border: 1px solid transparent;
@@ -1144,7 +1144,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .command-item__label {
@@ -1175,9 +1175,9 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-item__shortcut {
   font-size: 10px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 3px var(--space-2);
   background: rgb(var(--dark-rgb) / 0.4);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
   color: var(--text-muted);
   font-family: var(--font-mono);
@@ -1186,8 +1186,8 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-item__badge {
   font-size: 10px;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: var(--space-0-5) 7px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--accent-rgb) / var(--a-06));
   color: var(--accent-tint);
   border: 1px solid rgb(var(--accent-rgb) / var(--a-08));
@@ -1227,7 +1227,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .command-empty__icon-wrap {
@@ -1240,7 +1240,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .command-empty__icon {
@@ -1265,7 +1265,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 
 .command-footer {
   background: rgb(var(--dark-rgb) / 0.35);
-  padding: 12px 20px;
+  padding: var(--space-3) 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1275,7 +1275,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-footer__hints {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .command-footer__hint {
@@ -1284,13 +1284,13 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   color: var(--text-muted);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .command-footer__hint kbd {
   background: rgb(var(--light-rgb) / var(--a-03));
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
-  padding: 2px 6px;
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: 4px;
   font-size: 10px;
   color: var(--text-secondary);
@@ -1301,7 +1301,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 .command-footer__brand {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
@@ -1327,7 +1327,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   }
 
   .command-overlay {
-    padding: 12px 10px;
+    padding: var(--space-3) var(--space-2-5);
     align-items: flex-start;
     z-index: 300;
     background: rgb(var(--dark-rgb) / 0.88);
@@ -1341,18 +1341,18 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   }
 
   .command-search {
-    padding: 12px 14px;
-    gap: 10px;
+    padding: var(--space-3) var(--space-3-5);
+    gap: var(--space-2-5);
   }
 
   .command-list {
     max-height: 60vh;
-    padding: 6px 8px 10px;
+    padding: var(--space-1-5) var(--space-2) var(--space-2-5);
   }
 
   .command-item {
-    padding: 10px;
-    gap: 12px;
+    padding: var(--space-2-5);
+    gap: var(--space-3);
   }
 
   .command-close__kbd {
@@ -1360,11 +1360,11 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   }
 
   .command-footer {
-    padding: 10px 14px;
+    padding: var(--space-2-5) var(--space-3-5);
   }
 
   .command-footer__hints {
-    gap: 10px;
+    gap: var(--space-2-5);
   }
 
   .command-footer__hint:last-child {
@@ -1534,7 +1534,7 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
   flex: 1;
   min-width: 0;
   display: block;
-  padding: 10px;
+  padding: var(--space-2-5);
   text-decoration: none;
 }
 
@@ -1545,7 +1545,7 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
   justify-content: center;
   width: 26px;
   height: 26px;
-  margin: 6px 6px 0 0;
+  margin: var(--space-1-5) var(--space-1-5) 0 0;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -1614,13 +1614,13 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 .nav-notifications-item__body {
   font-size: 11px;
   color: var(--text-secondary);
-  margin: 4px 0 0 0;
+  margin: var(--space-1) 0 0 0;
   line-height: 1.4;
 }
 
 .nav-notifications-empty,
 .nav-notifications-loading {
-  padding: 24px 0;
+  padding: var(--space-5) 0;
   text-align: center;
   font-size: 12px;
   color: var(--text-muted);
