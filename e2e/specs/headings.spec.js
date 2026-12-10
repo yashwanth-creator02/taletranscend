@@ -58,9 +58,20 @@ for (const viewport of VIEWPORTS) {
       const titleSizes = {};
 
       for (const name of PAGES) {
-        await page.goto(`/${name}.html${PAGE_QUERY[name] ?? ''}`, {
-          waitUntil: 'domcontentloaded',
-        });
+        // A page that decides it has nothing to show (the reader without a
+        // seeded tale) navigates away mid-load, and under parallel load that
+        // aborts the first goto. Retry once, then judge what actually landed:
+        // a page that redirected is asserting nothing about its own outline.
+        const url = `/${name}.html${PAGE_QUERY[name] ?? ''}`;
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            await page.goto(url, { waitUntil: 'domcontentloaded' });
+            break;
+          } catch (error) {
+            if (attempt >= 1 || !/ERR_ABORTED/.test(error.message)) throw error;
+          }
+        }
+        if (new URL(page.url()).pathname !== `/${name}.html`) continue;
         await page.waitForFunction(() => document.body.classList.contains('booted'), {
           timeout: 20000,
         });
