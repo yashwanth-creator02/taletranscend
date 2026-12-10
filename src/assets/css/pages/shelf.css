@@ -114,9 +114,7 @@ body.page-shelf #mobile-dock-container {
 }
 
 /* â”€â”€ Atmosphere & Particle Field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-.atmosphere-base {
-  position: fixed;
-  inset: 0;
+.atmosphere-base--shelf {
   z-index: -4;
   background:
     radial-gradient(

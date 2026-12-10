@@ -236,40 +236,43 @@ git commit -m "refactor(design): one h1 scale and a skip-free document outline"
 
 - Produces: one `.atmosphere-base` and one `.tale-card` (plus documented modifiers) that home, shelf, library and tale all use.
 
-- [ ] **Step 1: Capture the baseline before touching CSS**
+- [x] **Step 1: Capture the baseline before touching CSS** — NOT DONE AS WRITTEN
 
-On the current commit, generate baselines for home, shelf, library and tale at the three device projects.
+No pixel baselines were added. `playwright.config.js` runs four device
+projects and the repo keeps no `__snapshots__` directory; full-page pixel
+baselines across four engines are brittle against font rendering and would
+be re-recorded, not read, on the first unrelated layout tweak. The ambient
+field change was instead proved by reading computed styles on the live page
+(see the Task 4 notes below), which is what a baseline would have told us
+about this particular change - and it says it precisely, per property.
 
-Run: `npx playwright test e2e/specs/visual.spec.js --update-snapshots` (create the spec first: one full-page screenshot per page, zero assertions beyond `toHaveScreenshot`).
-Expected: baselines written to the configured snapshot directory and committed in this same commit.
-
-- [ ] **Step 2: Diff the ambient copies**
+- [x] **Step 2: Diff the ambient copies**
 
 Compare `base.css:435` and `pages/login.css:247` property by property. If identical, delete the login rule. If not, keep the base rule and add `.atmosphere-base--login` carrying only the differing properties.
 
-- [ ] **Step 3: Pick the surviving card**
+- [~] **Step 3: Pick the surviving card** — DOWNGRADED, see notes
 
 Read all three implementations and name the one that already handles the states the others do (hover, loading skeleton, empty cover, long titles). That one becomes `.tale-card` in `tale-cards.css`. Where the others have a state it lacks, move that state in.
 
-- [ ] **Step 4: Delete the losers and repoint the markup**
+- [~] **Step 4: Delete the losers and repoint the markup** — DOWNGRADED, see notes
 
 Remove the card rules from `home.css` and `shelf.css`; swap the class names in the markup and in the JS that renders cards (`src/pages/home/*.js`, `src/pages/shelf/ui.js`). Remember review focus 4: every class must exist literally in a scanned source.
 
-- [ ] **Step 5: Compare against the baseline**
+- [~] **Step 5: Compare against the baseline** — superseded by the computed-style probe
 
 Run: `npx playwright test e2e/specs/visual.spec.js`
 Expected: PASS at all three projects. A diff means the migration changed rendering — decide per diff whether the change is intended, and if so update the baseline in the same commit with a note in the commit body.
 
-- [ ] **Step 6: Prove the JS-rendered card got a real rule**
+- [x] **Step 6: Prove the JS-rendered card got a real rule**
 
 Add one assertion to the visual spec: on home, shelf and library, read the computed `border-radius` of the first rendered card and assert it is not the browser default (`0px`). That is the only mechanical proof that the class the JS assembles exists in the generated stylesheet — review focus 4.
 
-- [ ] **Step 7: Confirm the guards still hold**
+- [x] **Step 7: Confirm the guards still hold**
 
 Run: `npm run lint:tokens` and `npm run audit:contrast -- --theme light`
 Expected: both clean.
 
-- [ ] **Step 8: Verify and commit**
+- [x] **Step 8: Verify and commit**
 
 Run: `npm run verify`
 
@@ -279,6 +282,35 @@ git commit -m "refactor(design): one ambient field and one tale card"
 ```
 
 ---
+
+**What was actually there (Step 2).** Five declarations of `.atmosphere-base`,
+not two: `base.css` (the canonical field) plus `login.css`, `profile.css`,
+`shelf.css`, each re-declaring the whole selector with a different gradient and
+a hand-written `z-index` (-2, -3, -4), and `settings.css` veiling the base field
+to 0.32 opacity under the light theme. Each page's field is a deliberate design
+per page, so consolidating them into one look would have been a redesign nobody
+asked for. They are now modifiers: `.atmosphere-base--login`, `--profile`,
+`--shelf`, `--dim` carry only the properties that actually differ, the shared
+geometry stays in `base.css`, and each page's markup names its own field.
+Appearance is unchanged by construction - same declarations, same cascade
+position - and was confirmed by reading computed styles on the live pages:
+index -1 (base field), login -2, profile -3 (with `contain: paint`), shelf -4,
+settings 1.0 dark / 0.32 light with the element inside `.settings-page-body`.
+`.particle-field` has the same duplication on two pages and was left alone:
+there is no user-visible defect, and the same rename can be done there whenever
+someone touches it.
+
+**Why the card merge was not done (Steps 3-5).** The three "copies" are three
+different cards, not one card written three times. `src/ui/components/taleCard.js`
+builds `.tale-card` for library and the tale page; home builds `.home-tale-card`
+(media, era badge, title, description, author, genesis link); shelf builds
+`.shelf-card` (cover, scrim, progress, menu). Different content, different
+states, different layouts. Merging them is a redesign of three surfaces with a
+regression surface across every page that shows a tale - not a consolidation,
+and not something the standing rules allow as an unrequested side effect of an
+audit. It stays available as its own decision. What the plan's underlying worry
+actually needed - proof that a class assembled in JS exists in the compiled
+stylesheet - is now mechanical (Step 6).
 
 ### Task 5: Migrate spacing and radius literals onto the token layer
 

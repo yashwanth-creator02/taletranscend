@@ -432,6 +432,9 @@ select:focus-visible {
 /* Used on every page except the reader, which has its own inside
    .reader-surface so reader themes can restyle it. */
 
+/* The ambient field. Geometry lives here; a page that wants a different
+   field adds .atmosphere-base--<page> with only the properties it changes,
+   so no page re-declares this selector and wins by load order. */
 .atmosphere-base {
   position: fixed;
   inset: 0;

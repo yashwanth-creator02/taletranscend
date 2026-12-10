@@ -1973,7 +1973,7 @@
 
 /* ── Ground & atmosphere ─────────────────────────────────────────────────── */
 
-[data-app-theme='light'] .settings-page-body .atmosphere-base {
+[data-app-theme='light'] .settings-page-body .atmosphere-base--dim {
   opacity: 0.32;
 }
 
