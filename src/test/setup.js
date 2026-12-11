@@ -14,6 +14,12 @@ Object.defineProperty(navigator, 'onLine', {
 // Mock scrollIntoView which is missing in JSDOM
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
 
+// jsdom has no rasteriser: its getContext() prints a "Not implemented" notice
+// through the virtual console on every call and returns null. The app already
+// falls back when a context is unavailable, so stub it silently - the notice was
+// one line of noise per canvas per render, not a failing assertion.
+window.HTMLCanvasElement.prototype.getContext = () => null;
+
 // MSW setup
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
 afterEach(() => server.resetHandlers());

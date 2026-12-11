@@ -15,7 +15,14 @@ describe('tokeniseValue', () => {
 
   it('leaves values with no rung on the ladder alone', () => {
     expect(tokeniseValue('padding', '3px')).toBeNull();
-    expect(tokeniseValue('padding', '1.25rem')).toBeNull();
+    expect(tokeniseValue('padding', '1.125rem')).toBeNull();
+  });
+
+  it('treats px and rem spellings of the same step as one rung', () => {
+    expect(tokeniseValue('padding', '1.25rem')).toEqual([
+      { literal: '1.25rem', token: '--space-4-5' },
+    ]);
+    expect(tokeniseValue('padding', '20px')).toEqual([{ literal: '20px', token: '--space-4-5' }]);
   });
 
   it('refuses values it cannot safely decompose', () => {

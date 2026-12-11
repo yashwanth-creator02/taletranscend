@@ -321,13 +321,30 @@ Consequences:
 A single page's stylesheet is 2.6× the size of the entire design system. This is a symptom of §4 (values inlined per page instead of composed from tokens) more than a problem in itself, but it means no one can review a style change end to end.
 
 **Measured again 2026-12-11**, after the spacing, radius and font migrations:
-\dist/assets/\*.css\ totals 454 KB across 12 files. \epub.css\ 140 KB and
-\settings.css\ 75 KB (99 KB source) are 47% of it; the token migration moved
-the total by less than a kilobyte, because a token reference and the literal it
-replaced are the same length. Cutting weight is therefore a separate job with
-its own risk: \settings.css\ needs its duplicated panel rules collapsed, and
-\epub.css\ needs splitting so the reader does not ship all of it. Neither was
-attempted in the token work.
+`dist/assets/*.css` totals 454 KB across 12 files. The token migration moved the
+total by less than a kilobyte, because a token reference and the literal it
+replaced are the same length.
+
+**The earlier reading of those numbers was wrong, and correcting it matters
+more than cutting bytes.** `epub-*.css` at 143 KB is not an EPUB stylesheet: it
+is the _shared global_ chunk - `base.css`, `components.css` and the Tailwind
+utility layer - emitted once because the eleven error-page entries and every
+normal page import the same files. Vite names a shared chunk after one of the
+modules inside it, and `epub.utils` happened to win. Every page loads it once
+and the MPA cache serves it thereafter, so the sum of all chunks was never a
+figure a single visitor pays: a settings visit downloads 143 + 77 + 9 KB, a
+library visit 143 + 8 + 14 + 34 KB.
+
+`settings.css` at 77 KB is the largest _page_ chunk and the only real outlier:
+429 rule heads for a six-section page. Those include a second, later version of
+the whole top bar (lines 1959-2110) overlapping the first, but it is not
+redundancy that can be deleted - CSS merges declarations across rules, so the
+earlier block still supplies `position`, `inset` and `z-index` that the later
+one never restates. Declarations the later block provably overrides total 43,
+about 1.5 KB, which is not worth the regression risk on a page nobody would
+notice broke. Recorded so the next reader does not repeat the analysis; the
+honest fix is to rewrite that section against the current design, as part of a
+settings redesign rather than a cleanup pass.
 
 ---
 
@@ -471,10 +488,28 @@ spellings of "serif" happened once and a comment would not have stopped it.
 **Weight did not move, and the plan's framing was wrong.** Total `dist` CSS went
 from 454,406 to 454,365 bytes - 41 bytes, the length difference between the six
 stacks and their tokens. Font-family declarations are a rounding error next to
-the real weight, which is `settings.css` at 75 KB minified (99 KB source) and
-`epub.css` at 140 KB. Cutting that means splitting or rewriting those
-stylesheets, which is a different task with a different risk profile; it is
-recorded as an open item below.
+the real weight, and §12 now carries the corrected reading of what that weight
+actually is.
+
+### 13.4 The 20px rung (2026-12-11)
+
+The spacing ladder stepped 1rem to 1.5rem, skipping 1.25rem, and the stylesheets
+had reached for the literal instead: `20px` 34 times and `1.25rem` 24 times,
+across nine files - the settings chrome, the nav, the reader and the shared
+components. That is the single largest block of values the token layer could not
+express, and it is a real step (5/4 of the base), not an arbitrary number.
+
+`--space-4-5: 1.25rem` now exists and the codemod rewrote all 41 declarations
+whose value was exactly that step, so `npm run lint:tokens` now rejects both
+spellings. By construction nothing moved: a token and the literal it replaces
+compute to the same length.
+
+The values that remain untokenised are component _dimensions_, not spacing -
+`3px` hairlines, `11px` and `13px` label sizes, `38px` and `44px` control
+heights. Naming those would mean a second ladder for dimensions, which is a
+different design decision and not something to grow by accident. `3px` (41
+uses) and `1px` (35) are the largest of them and are deliberately left as
+literals.
 
 ## 14. What not to change
 

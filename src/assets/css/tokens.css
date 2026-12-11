@@ -705,6 +705,10 @@ html[data-app-theme='light'],
   --space-3: 0.75rem;
   --space-3-5: 0.875rem;
   --space-4: 1rem;
+  /* 20px. The ladder jumped 16 -> 24, so 58 declarations reached for the
+     literal instead; it is the notch between the two most-used steps and is
+     named here so it can be the same value everywhere rather than a number. */
+  --space-4-5: 1.25rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
