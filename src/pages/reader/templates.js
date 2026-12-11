@@ -243,10 +243,10 @@ export function renderHighlightsPanel(highlights) {
             </div>`
               : ''
           }
-          <div class="flex items-center justify-between text-xs pt-1.5 border-t border-white/[0.04]" style="color:var(--reader-muted)">
+          <div class="flex items-center justify-between text-xs pt-1.5 border-t border-line-subtle" style="color:var(--reader-muted)">
             <span class="text-[11px]">${h.at ? new Date(h.at).toLocaleDateString() : 'Just now'}</span>
             <div class="flex items-center gap-2">
-              <button type="button" class="highlight-share-btn text-slate-400 hover:text-white transition-colors p-1" data-share-quote="${h.id}" title="Create Share Card" aria-label="Create Share Card">
+              <button type="button" class="highlight-share-btn text-ink-soft hover:text-ink transition-colors p-1" data-share-quote="${h.id}" title="Create Share Card" aria-label="Create Share Card">
                 <i data-lucide="share-2" style="width:13px;height:13px"></i>
               </button>
               <button type="button" class="transition-opacity hover-text-red text-[11px]" data-rm-hl="${h.id}">Remove</button>
@@ -315,7 +315,7 @@ export function renderQuoteCardModal({
                   <div class="quote-card-tale-title">${safeTitle}</div>
                   <div class="quote-card-author">by ${safeAuthor}</div>
                 </div>
-                <div class="shrink-0 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-widest text-slate-400 border border-white/[0.08] bg-white/[0.02]">
+                <div class="shrink-0 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-widest text-ink-soft border border-line-subtle bg-surface-1">
                   Fragment ${chapterNum}
                 </div>
               </div>
@@ -357,12 +357,12 @@ function _renderReplyNode(r, commentId, currentUserId) {
   return `
     <div class="comment-reply-card" id="reply-${r.id}">
       <div class="mb-1.5 flex items-center gap-2">
-        <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast);width:22px;height:22px;font-size:9px;background:var(--reader-accent);font-family:var(--font-serif)">${safeReplyInitials}</div>
+        <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast-small);width:22px;height:22px;font-size:9px;background:var(--reader-accent);font-family:var(--font-serif)">${safeReplyInitials}</div>
         <div class="leading-tight">
           <div class="flex items-center gap-1.5 flex-wrap">
             <div class="text-xs font-semibold" style="color:var(--reader-fg)">${safeReplyAuthor}</div>
             ${safeReplyToAuthor && !isReplyDeleted ? `<span class="reply-target-tag" style="font-size:9px;padding:1px 5px;border-radius:3px;background:rgb(var(--accent-rgb)/var(--a-10));border:1px solid rgb(var(--accent-rgb)/var(--a-20));color:var(--accent-tint);font-weight:600">@${safeReplyToAuthor}</span>` : ''}
-            ${r.isTaleAuthor && !isReplyDeleted ? '<span class="author-tag" style="font-size:7px;padding:1px 4px;border-radius:3px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:rgb(var(--accent-rgb));font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Author</span>' : ''}
+            ${r.isTaleAuthor && !isReplyDeleted ? '<span class="author-tag" style="font-size:7px;padding:1px 4px;border-radius:3px;background:rgb(var(--reader-accent-rgb)/var(--a-16));border:1px solid rgb(var(--reader-accent-rgb)/var(--a-40));color:var(--reader-accent);font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Author</span>' : ''}
             ${isReplyEdited ? '<span class="edited-badge edited-tag" style="font-size:7px;padding:1px 4px;border-radius:3px;background:var(--reader-card-bg);border:1px solid var(--reader-border);color:var(--reader-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Edited</span>' : ''}
           </div>
           <div class="text-[10px]" style="color:var(--reader-muted)">${formatCommentDateTime(r.at)}</div>
@@ -387,7 +387,7 @@ function _renderReplyNode(r, commentId, currentUserId) {
             : ''
         }
         <div class="comment-inline-form hidden mt-2" id="reply-to-reply-form-${r.id}">
-          <div class="text-[10px] text-indigo-300 mb-1 flex items-center gap-1 font-semibold">
+          <div class="text-[10px] text-accent-tint mb-1 flex items-center gap-1 font-semibold">
             <i data-lucide="corner-down-right" style="width:10px;height:10px"></i>
             <span>Replying to @${safeReplyAuthor}</span>
           </div>
@@ -465,11 +465,11 @@ export function renderCommentsPanel(comments, newComment, currentUserId = '') {
                   return `
           <div class="comment-card" id="comment-${c.id}">
             <div class="mb-2 flex items-center gap-2">
-              <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast);width:28px;height:28px;font-size:11px;background:var(--reader-accent);box-shadow:0 0 18px -6px rgb(var(--reader-accent-rgb) / 0.55);font-family:var(--font-serif);letter-spacing:0.08em">${safeInitials}</div>
+              <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast-small);width:28px;height:28px;font-size:11px;background:var(--reader-accent);box-shadow:0 0 18px -6px rgb(var(--reader-accent-rgb) / 0.55);font-family:var(--font-serif);letter-spacing:0.08em">${safeInitials}</div>
               <div class="leading-tight">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <div class="text-sm font-semibold" style="color:var(--reader-fg)">${safeAuthor}</div>
-                  ${c.isTaleAuthor && !isDeleted ? '<span class="author-tag" style="font-size:8px;padding:1px 5px;border-radius:4px;background:rgb(var(--accent-rgb)/var(--a-16));border:1px solid rgb(var(--accent-rgb)/var(--a-40));color:rgb(var(--accent-rgb));font-weight:700;text-transform:uppercase;letter-spacing:0.08em">Author</span>' : ''}
+                  ${c.isTaleAuthor && !isDeleted ? '<span class="author-tag" style="font-size:8px;padding:1px 5px;border-radius:4px;background:rgb(var(--reader-accent-rgb)/var(--a-16));border:1px solid rgb(var(--reader-accent-rgb)/var(--a-40));color:var(--reader-accent);font-weight:700;text-transform:uppercase;letter-spacing:0.08em">Author</span>' : ''}
                   ${isEdited ? '<span class="edited-badge edited-tag" style="font-size:8px;padding:1px 5px;border-radius:4px;background:var(--reader-card-bg);border:1px solid var(--reader-border);color:var(--reader-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Edited</span>' : ''}
                 </div>
                 <div class="text-xs" style="color:var(--reader-muted)">${formatCommentDateTime(c.at)}</div>
@@ -603,7 +603,7 @@ export function renderInfoPanel(state) {
       <div class="rounded-xl border p-3.5 space-y-2.5" style="background:var(--reader-card-bg);border-color:var(--reader-border)">
         <div class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--reader-muted)">Author / Chronicler</div>
         <div class="flex items-center gap-3">
-          <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast);width:36px;height:36px;font-size:12px;font-weight:600;background:var(--reader-accent);box-shadow:0 0 16px -4px rgb(var(--reader-accent-rgb) / var(--a-50, 0.5));font-family:var(--font-serif);letter-spacing:0.06em;flex-shrink:0">${initials}</div>
+          <div style="display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--reader-accent-contrast-small);width:36px;height:36px;font-size:12px;font-weight:600;background:var(--reader-accent);box-shadow:0 0 16px -4px rgb(var(--reader-accent-rgb) / var(--a-50, 0.5));font-family:var(--font-serif);letter-spacing:0.06em;flex-shrink:0">${initials}</div>
           <div class="min-w-0 flex-1">
             <div class="text-sm font-semibold truncate" style="color:var(--reader-fg)">${safeAuthor}</div>
             ${safeHandle ? `<div class="text-xs truncate" style="color:var(--reader-muted)">${safeHandle}</div>` : ''}

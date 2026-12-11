@@ -3,7 +3,6 @@
 // Handles auth, profile sync, continue reading, contributions, drafts, and sign-out.
 
 import '@css/base.css';
-import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/profile.css';
 

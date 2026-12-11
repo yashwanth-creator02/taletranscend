@@ -108,6 +108,70 @@ example, added because the profile page's motion needed a step the
 original four-step duration scale didn't have) — not be worked around with
 a page-local re-declaration of the same name.
 
+**Contrast, 2026-11-15.** The audit's 146 light-theme failures came from two
+buckets: stock Tailwind palette utilities in markup, and raw colours in page
+stylesheets. Both are now closed by construction — palette utilities are gone
+(`grep`-verified zero across `.html`, `.js`, `.ts`) and `lint:tokens` fails on
+one, and page stylesheets contain no raw colour literal, only
+`rgb(var(--token-rgb) / alpha)` compositions. Three light-theme tokens were
+also re-derived because they failed AA on their own surfaces: `--success`
+2.06:1, `--rune` 2.88:1, `--danger` 3.40:1. `scripts/audit-contrast.mjs`
+(`npm run audit:contrast`) measures the rendered result per page and theme;
+run it after any colour or theme change. It reports 0 failures on the static
+shell of every page. Populated surfaces - tale cards, comment threads, chapter
+bodies, bookmarks - are measured by `e2e/specs/contrast.spec.js`, which runs
+against the Firebase emulators so the populated state is reachable headlessly:
+
+```powershell
+npx firebase emulators:exec --only firestore,auth --project demo-taletranscend `
+  "node e2e/seed-emulator.mjs && npm run e2e -- e2e/specs/contrast.spec.js --project=chromium"
+```
+
+The spec skips unless the project id is `demo-*` and the emulator flag is set,
+so it can never report on production data. Both harnesses share the measurement
+in `scripts/lib/contrast.mjs`.
+
+**Spacing and radius, 2026-12-11.** `lint:tokens` now also fails on a spacing
+or radius literal whose value is exactly a rung of the ladder, because the two
+render identically and the literal is the copy that drifts when the scale
+changes. 507 declarations were migrated by `scripts/migrate-css-literals.mjs`
+(dry run by default; it rewrites only exact-value matches, and refuses any
+declaration mixing a literal with `calc()`/`clamp()` or a negative value).
+298 literal parts remain, all of values the ladder has no rung for - `3px`,
+`20px`, `1.25rem`, `1px`, `50%`, `4px`, `2px`, `5px` - so they pass by
+definition: the lint reports only what it can fix, and a page that needs a new
+step adds it in `tokens.css` first. The two rules share their logic in
+`scripts/lib/css-token-literals.mjs`, so the codemod and the lint can never
+disagree about what counts as "has a token".
+
+**Still unguarded:** raw colour literals in markup (199 hex, 153 `rgba()`) sit
+outside the lint.
+Read `docs/DESIGN_AUDIT.md` (and its §13.1 remediation log) before adding a
+new page stylesheet.
+
+Tailwind scans `src/**` explicitly via `@source '../../**/*.{js,ts,html}';` in
+`base.css`. Do not remove it: `vite.config.js` sets `root` to `src/views`, and
+without the directive every utility class written in `src/pages/**`,
+`src/ui/**` or `src/services/**` is silently dropped from the build.
+
+### Page titles and the document outline
+
+Every page carries exactly one `h1` and declares what kind it is with
+`data-title-scale`:
+
+| Value    | Meaning                                                                                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`   | A hero title, styled by `.page-title` in `components.css` — one `--text-5xl` step for every page that uses it, so the page title is one component.         |
+| `inline` | An `h1` that belongs to its context and keeps its own type: the profile's user name, the reader's article title, the login card, the error status numeral. |
+| `hidden` | Screen-reader only, where the design has no title slot (the contribution editor).                                                                          |
+
+`e2e/specs/headings.spec.js` enforces this on every page at mobile and desktop
+widths: one h1, an allowlisted `data-title-scale`, no skipped heading level in
+the visible outline, the h1 no smaller than any heading below it, and one shared
+computed size across every `page` title. Headings rendered from JS templates
+count too — a level chosen in a template is as much part of the outline as one
+written in HTML.
+
 ### Multi-Theme System
 
 TaleTranscend features three global interface themes configured in `src/assets/css/tokens.css` and managed via `src/config/theme.config.js`:

@@ -18,7 +18,9 @@ This document provides high-signal instructions for agent sessions to quickly un
 - **Run Unit/Integration Tests**: `npm test`
 - **Run E2E Tests (Playwright)**: `npm run e2e`
 - **Lint**: `npm run lint`
-- **Lint Design Tokens**: `npm run lint:tokens` (fails on any raw colour literal outside `tokens.css`)
+- **Lint Design Tokens**: `npm run lint:tokens` (fails on a raw colour literal, a spacing/radius value that is exactly a ladder rung, or a font stack outside `tokens.css`)
+- **Audit Contrast (needs dev server)**: `npm run audit:contrast -- --theme light|dark|transcendental`
+- **Audit Touch Targets (needs dev server)**: `npm run audit:targets`
 - **Format**: `npm run format`
 - **Run All Checks (Format, Lint, Tokens, Types, Tests)**: `npm run verify`
 - **Type Check**: `npm run type-check`
@@ -47,6 +49,8 @@ This document provides high-signal instructions for agent sessions to quickly un
   - `src/services/`: Business logic and data access.
   - `src/utils/`: TypeScript utility modules.
 - **Pre-commit Hooks**: Husky is configured (`package.json`, `prepare` script) to run linting and formatting on staged files using `lint-staged`.
+- **Tailwind source scanning**: `base.css` declares `@source '../../**/*.{js,ts,html}';` because `vite.config.js` sets Vite `root` to `src/views`. Removing it silently drops every utility class written in `src/pages/**`, `src/ui/**` and `src/services/**` from the build.
+- **Design tokens**: all colour comes from `src/assets/css/tokens.css` via the `@theme inline` bridge in `base.css`. Stock Tailwind palette utilities (`text-slate-400`, `bg-amber-500/10`, …) are banned and `npm run lint:tokens` fails on one in `.css`, `.html`, `.js` or `.ts`. Spacing and radius values that are exactly a ladder rung must name it, and a `font-family` must be a `--font-*` token; `scripts/lib/css-token-literals.mjs` is the one definition of both, shared by the lint and the `scripts/migrate-css-literals.mjs` codemod.
 
 ---
 

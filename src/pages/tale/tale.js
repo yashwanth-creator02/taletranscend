@@ -82,6 +82,10 @@ export async function initTalePage(authUser = null) {
   // 0. Skeleton loaders & icons
   showArchiveSkeletons();
 
+  // Tabs are static markup, so they can answer clicks while the Chronicle
+  // hydrates instead of swallowing them until the fetch resolves.
+  setupTabs();
+
   const user = authUser;
   const userId = user?.uid || appState.userId || 'anonymous';
 
@@ -128,7 +132,6 @@ export async function initTalePage(authUser = null) {
   setupStartReading(currentTaleId, chapters);
   setupResumeReading(userId, currentTaleId);
   setupResonance(currentTaleId, tale?.reactionCount ?? 0, isResonated, userId);
-  setupTabs();
   setupInquire(currentTaleId, tale, userId);
   initHeaderScroll();
 

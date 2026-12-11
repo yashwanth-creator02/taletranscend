@@ -1,14 +1,14 @@
-/* src/assets/css/pages/profile.css
-   The Chronicler's Sanctuary — TaleTranscend Profile
+﻿/* src/assets/css/pages/profile.css
+   The Chronicler's Sanctuary â€” TaleTranscend Profile
    Strictly compliant with tokens.css. Zero raw hex or rgb literals.
 */
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Page-specific layout tokens
- ═══════════════════════════════════════════════ */
-/* ═══════════════════════════════════════════════
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Base & Typography
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 *,
 *::before,
 *::after {
@@ -25,12 +25,10 @@ body {
   overflow-x: hidden;
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Atmosphere & Particle Layer (GPU-friendly, zero-overflow)
- ═══════════════════════════════════════════════ */
-.atmosphere-base {
-  position: fixed;
-  inset: 0;
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.atmosphere-base--profile {
   z-index: -3;
   contain: paint;
   overflow: hidden;
@@ -114,7 +112,7 @@ body {
 
 .ambient-orb {
   position: absolute;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   filter: blur(80px);
   opacity: 0.15;
   pointer-events: none;
@@ -129,16 +127,16 @@ body {
   }
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Layout Grid Architecture (Desktop, Tablet, Mobile)
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .profile-main-layout {
   position: relative;
   flex: 1;
   width: 100%;
 }
 
-/* ── Desktop (>= 1200px): Fluid 3-Column Workspace ── */
+/* â”€â”€ Desktop (>= 1200px): Fluid 3-Column Workspace â”€â”€ */
 @media (min-width: 1200px) {
   .profile-main-layout {
     display: grid;
@@ -169,7 +167,7 @@ body {
   }
 }
 
-/* ── Tablet (768px - 1199px): 2-Column Responsive Workspace ── */
+/* â”€â”€ Tablet (768px - 1199px): 2-Column Responsive Workspace â”€â”€ */
 @media (min-width: 768px) and (max-width: 1199px) {
   .profile-main-layout {
     display: grid;
@@ -252,7 +250,7 @@ body {
   }
 }
 
-/* ── Mobile (< 768px): Single-Column Streamlined Flow ── */
+/* â”€â”€ Mobile (< 768px): Single-Column Streamlined Flow â”€â”€ */
 @media (max-width: 767px) {
   .profile-main-layout {
     display: flex;
@@ -306,7 +304,7 @@ body {
   }
 
   #desktop-display-name {
-    font-size: 1.15rem !important;
+    font-size: 1.5rem !important;
     line-height: 1.25;
     margin: 0 !important;
   }
@@ -491,9 +489,9 @@ body {
   }
 }
 
-/* ═══════════════════════════════════════════════
- Resize Handles — Desktop Only
- ═══════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+ Resize Handles â€” Desktop Only
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .resize-handle {
   display: none;
 }
@@ -552,7 +550,13 @@ body {
     border: 1px solid rgb(var(--light-rgb) / var(--a-04));
     color: rgb(var(--light-rgb) / var(--a-06));
     box-shadow: 0 2px 8px rgb(var(--dark-rgb) / var(--a-10));
-    transition: all var(--transition-fast);
+    transition:
+      color var(--transition-fast),
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast),
+      opacity var(--transition-fast);
     pointer-events: none;
     position: relative;
     z-index: 2;
@@ -576,9 +580,9 @@ body {
   }
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Panels & Cards (Glassmorphism)
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .profile-panel {
   background: var(--surface-1);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -631,7 +635,13 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .identity-edit-btn-corner:hover,
@@ -655,7 +665,7 @@ body {
 .mythic-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-1-5);
   padding: 0.35rem 0.85rem;
   background: rgb(var(--accent-rgb) / var(--a-05));
   border: 1px solid rgb(var(--accent-rgb) / var(--a-07));
@@ -665,7 +675,13 @@ body {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
 }
 
 .mythic-badge:hover {
@@ -675,9 +691,9 @@ body {
   box-shadow: 0 4px 16px rgb(var(--accent-rgb) / var(--a-06));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Stat Cards (Legacy Metrics)
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .stat-card-mythic {
   background: var(--surface-1);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -699,9 +715,9 @@ body {
     0 0 16px rgb(var(--accent-rgb) / var(--a-03));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Compact Story Cards & CTAs
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .continue-card {
   width: 250px;
   height: 295px;
@@ -789,9 +805,9 @@ body {
     0 0 20px rgb(var(--accent-rgb) / var(--a-04));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Achievements Section
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .achievement-card {
   background: var(--surface-1);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -884,16 +900,16 @@ body {
 }
 .achievement-card[data-tier='platinum'] .achievement-tier-shield {
   background: rgb(var(--accent-rgb) / 0.12);
-  color: var(--accent);
+  color: var(--accent-tint);
   border: 1px solid rgb(var(--accent-rgb) / 0.3);
 }
 .achievement-card[data-tier='platinum'] .achievement-progress-bar {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Section Headers & Dividers
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .rune-divider {
   width: 2.5rem;
   height: 2px;
@@ -907,16 +923,16 @@ body {
   width: 4rem;
 }
 
-/* ═══════════════════════════════════════════════
- Tabs — Contributions
- ═══════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+ Tabs â€” Contributions
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .tab-nav {
   display: inline-flex;
   background: rgb(var(--light-rgb) / var(--a-02));
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   border-radius: var(--radius-md);
-  padding: 0.25rem;
-  gap: 0.25rem;
+  padding: var(--space-1);
+  gap: var(--space-1);
 }
 
 .tab-trigger {
@@ -927,10 +943,16 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
   border: 1px solid transparent;
   background: transparent;
-  color: rgb(var(--text-secondary-rgb) / var(--a-10));
+  color: var(--text-muted);
   cursor: pointer;
   min-height: 40px;
   display: inline-flex;
@@ -953,9 +975,9 @@ body {
   background: rgb(var(--accent-rgb) / var(--a-07));
 }
 
-/* ═══════════════════════════════════════════════
- Tabs — Modal
- ═══════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+ Tabs â€” Modal
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .tab-btn--active {
   background: rgb(var(--accent-rgb) / var(--a-06));
   color: rgb(var(--accent-light-rgb) / var(--a-11));
@@ -964,7 +986,7 @@ body {
 
 .tab-btn--inactive {
   background: transparent;
-  color: rgb(var(--text-secondary-rgb) / var(--a-10));
+  color: var(--text-muted);
   border-color: rgb(var(--light-rgb) / var(--a-03));
 }
 
@@ -974,9 +996,9 @@ body {
   border-color: rgb(var(--light-rgb) / var(--a-05));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Buttons
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .btn-primary {
   background: linear-gradient(
     135deg,
@@ -985,7 +1007,13 @@ body {
   );
   border: 1px solid rgb(var(--accent-rgb) / var(--a-08));
   color: rgb(var(--light-rgb));
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
   position: relative;
   overflow: hidden;
 }
@@ -1003,7 +1031,13 @@ body {
   background: rgb(var(--light-rgb) / var(--a-03));
   border: 1px solid rgb(var(--light-rgb) / var(--a-05));
   color: rgb(var(--light-rgb));
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
 }
 
 .btn-secondary:hover {
@@ -1019,7 +1053,13 @@ body {
   background: transparent;
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   color: rgb(var(--text-primary-rgb) / var(--a-11));
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
 }
 
 /* The shared .btn-ghost:hover rule in components.css out-specifies this one
@@ -1030,16 +1070,22 @@ body {
   transform: scale(1.02);
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Inputs
- ═══════════════════════════════════════════════ */
-/* Profile skin for the shared input field — same page-scoped shadowing
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* Profile skin for the shared input field â€” same page-scoped shadowing
    rationale as .btn-ghost above. */
 .input-mythic {
   background: rgb(var(--light-rgb) / var(--a-01));
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   color: rgb(var(--light-rgb));
-  transition: all var(--transition-normal);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
   outline: none;
 }
 
@@ -1053,29 +1099,35 @@ body {
   background: rgb(var(--light-rgb) / var(--a-03));
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Reading Goal Bar
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 #reading-goal-bar {
   width: calc(var(--progress, 0) * 100%);
   transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: width;
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Genre Chips & Pills
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .genre-pill {
   display: inline-block;
-  padding: 0.25rem 0.65rem;
+  padding: var(--space-1) 0.65rem;
   background: rgb(var(--light-rgb) / var(--a-02));
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   font-size: 0.65rem;
   font-weight: 700;
-  color: rgb(var(--text-secondary-rgb) / var(--a-11));
+  color: var(--text-muted);
   letter-spacing: 0.05em;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .genre-pill:hover {
@@ -1092,8 +1144,14 @@ body {
   font-weight: 600;
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
   background: rgb(var(--light-rgb) / var(--a-01));
-  color: rgb(var(--text-secondary-rgb) / var(--a-11));
-  transition: all var(--transition-normal);
+  color: var(--text-muted);
+  transition:
+    color var(--transition-normal),
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
   cursor: pointer;
   min-height: 40px;
   display: inline-flex;
@@ -1117,9 +1175,9 @@ body {
   transform: translateY(-1px);
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Modal System
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 #edit-modal {
   z-index: 300 !important;
   transition:
@@ -1185,7 +1243,7 @@ body {
   #edit-modal .flex.items-center.gap-1\.5 {
     overflow-x: auto;
     flex-wrap: nowrap;
-    padding-bottom: 0.5rem;
+    padding-bottom: var(--space-2);
     -webkit-overflow-scrolling: touch;
   }
 
@@ -1199,9 +1257,9 @@ body {
   }
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Focus & Accessibility
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 *:focus-visible {
   outline: 2px solid rgb(var(--accent-rgb) / var(--a-09));
   outline-offset: 2px;
@@ -1219,9 +1277,9 @@ a:focus-visible,
   outline-offset: -2px;
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Continue Reading Horizontal Scroll
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 #continue-reading-list {
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
@@ -1232,9 +1290,9 @@ a:focus-visible,
   flex-shrink: 0;
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Performance & Compositing
- ═══════════════════════════════════════════════ */
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .identity-card,
 .stat-card-mythic,
 .continue-card,
@@ -1244,9 +1302,9 @@ a:focus-visible,
   will-change: transform;
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    Semantic Profile Elements
-   ═══════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .profile-user-name {
   color: var(--text-primary);
 }
@@ -1282,9 +1340,9 @@ a:focus-visible,
   border-radius: var(--radius-xl);
 }
 
-/* ═══════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    Illuminated Light Mode Adaptations
-   ═══════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 [data-app-theme='light'] .identity-card,
 [data-app-theme='light'] #author-registry-card,
 [data-app-theme='light'] .stat-card-mythic,
@@ -1388,11 +1446,11 @@ a:focus-visible,
   border-color: rgb(var(--accent-rgb) / var(--a-08));
 }
 
-[data-app-theme='light'] #btn-upgrade-account .text-indigo-300 {
+[data-app-theme='light'] #btn-upgrade-account .text-accent-tint {
   color: var(--text-primary);
 }
 
-[data-app-theme='light'] #btn-upgrade-account .text-indigo-500\/70 {
+[data-app-theme='light'] #btn-upgrade-account .text-accent\/70 {
   color: var(--accent);
 }
 

@@ -307,6 +307,7 @@
               <h1
                 class="article-title rune-text text-glow materialize materialize-delay-1"
                 id="article-title"
+                data-title-scale="inline"
               ></h1>
               <p class="article-subtitle materialize materialize-delay-1" id="article-subtitle"></p>
 
@@ -337,11 +338,15 @@
             <!-- Navigation between chapters -->
             <div class="chapter-nav" id="chapter-nav"></div>
 
-            <!-- Chapter Discussion Section -->
+            <!-- Chapter Discussion Section.
+                 Held back until the first render: an empty block that fills in
+                 after the reveal pushes everything below the article down,
+                 which is layout shift the reader cannot see coming. -->
             <section
               class="reader-discussion glass"
               id="reader-discussion"
               aria-labelledby="discussion-heading"
+              hidden
             >
               <div class="reader-discussion-header">
                 <div class="flex items-center gap-2">
@@ -503,7 +508,7 @@
         style="background: var(--bg-elevated); max-height: 80vh; overflow-y: auto"
       >
         <div class="flex items-center justify-between mb-6">
-          <h2 class="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-300">
+          <h2 class="text-[10px] font-black uppercase tracking-[0.3em] text-accent-tint">
             Reader Settings
           </h2>
           <!-- id="reader-settings-close" used by reader/mobile.js initMobileDrawer() -->
@@ -520,7 +525,7 @@
         <!-- Typography quick controls -->
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500"
+            <span class="text-[10px] font-bold uppercase tracking-widest text-muted"
               >Font Size</span
             >
             <div class="flex items-center gap-3">

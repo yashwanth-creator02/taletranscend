@@ -113,7 +113,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-right: 1px solid rgb(var(--light-rgb) / var(--a-03));
-  padding: 16px 10px;
+  padding: var(--space-4) var(--space-2-5);
   overflow: hidden;
 }
 
@@ -121,10 +121,10 @@
 .sidebar-filter {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 12px;
+  padding: 9px var(--space-3);
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: none;
   color: var(--text-muted);
@@ -133,7 +133,13 @@
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
-  transition: all 180ms ease;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    opacity 180ms ease;
 }
 
 .sidebar-filter:hover {
@@ -168,7 +174,7 @@
 
 .era-chip {
   flex-shrink: 0;
-  padding: 6px 12px;
+  padding: var(--space-1-5) var(--space-3);
   border-radius: var(--radius-sm, 6px);
   font-size: 10px;
   font-weight: 800;
@@ -177,7 +183,13 @@
   cursor: pointer;
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: all 180ms ease;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    opacity 180ms ease;
 }
 
 .era-chip--active {
@@ -200,7 +212,7 @@
 
 /* ── Filter Pills / Technical Chips ───────────── */
 .filter-pill {
-  padding: 5px 10px;
+  padding: 5px var(--space-2-5);
   border-radius: var(--radius-sm, 6px);
   font-size: 10px;
   font-weight: 700;
@@ -208,7 +220,13 @@
   background: rgb(var(--light-rgb) / var(--a-01));
   border: 1px solid rgb(var(--light-rgb) / var(--a-03));
   white-space: nowrap;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
   cursor: pointer;
 }
 
@@ -229,20 +247,20 @@
   flex: 1;
   min-width: 0;
   /* Bottom stays unset so .dock-clearance owns it (dock + FAB clearance). */
-  padding-top: 24px;
-  padding-inline: 16px;
+  padding-top: var(--space-5);
+  padding-inline: var(--space-4);
 }
 
 @media (min-width: 768px) {
   #library-main {
-    padding-top: 32px;
-    padding-inline: 32px;
+    padding-top: var(--space-6);
+    padding-inline: var(--space-6);
   }
 }
 
 @media (min-width: 1024px) {
   #library-main {
-    padding: 40px 48px 60px;
+    padding: 40px var(--space-7) 60px;
   }
 }
 

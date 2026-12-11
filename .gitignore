@@ -108,3 +108,6 @@ agents/skills/
 
 # Graphify knowledge-graph output (regenerated locally)
 graphify-out/
+
+# Plan-execution scratch (superpowers ledger and briefs)
+.superpowers/

@@ -68,6 +68,47 @@ async function main() {
     }
   }
 
+  // One chapter and one comment on the first seeded tale, so pages that render
+  // chapter lists, chapter bodies and comment threads have something populated
+  // to measure (e2e/specs/contrast.spec.js). Kept on seed-tale-01 only.
+  const chapterBody =
+    'The archive breathed slowly beneath the vaulted ceiling, and the embers of ' +
+    'twenty-five lanterns marked the passage of a second age of reading. ' +
+    'Every chronicle left upon the long table carried a margin note in a hand ' +
+    'no scribe in the hall could name.';
+  const chapterRes = await fetch(`${base}/seed-tale-01/chapters/0`, {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        chapterNum: { integerValue: '1' },
+        title: { stringValue: 'The First Ember' },
+        content: { stringValue: chapterBody },
+        wordCount: { integerValue: '1200' },
+        estimatedReadMins: { integerValue: '6' },
+      },
+    }),
+  });
+  if (!chapterRes.ok) throw new Error(`seed chapter failed: ${chapterRes.status}`);
+
+  const commentRes = await fetch(`${base}/seed-tale-01/comments/seed-comment-01`, {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        text: { stringValue: 'A seeded echo for the contrast harness.' },
+        type: { stringValue: 'general' },
+        authorId: { stringValue: 'seed-author' },
+        authorName: { stringValue: 'Ember Scribe' },
+        likeCount: { integerValue: '3' },
+        replyCount: { integerValue: '0' },
+        depth: { integerValue: '0' },
+        createdAt: { timestampValue: new Date(now).toISOString() },
+      },
+    }),
+  });
+  if (!commentRes.ok) throw new Error(`seed comment failed: ${commentRes.status}`);
+
   console.log(`seeded ${SEED_COUNT} published tales into ${PROJECT_ID}`);
 }
 
