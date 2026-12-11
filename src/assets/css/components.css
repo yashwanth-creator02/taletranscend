@@ -1137,7 +1137,7 @@
 
 @media (min-width: 640px) {
   .comment-replies-list {
-    margin-left: 1.25rem;
+    margin-left: var(--space-4-5);
     padding-left: var(--space-3);
   }
 }

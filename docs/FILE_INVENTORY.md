@@ -467,7 +467,8 @@ Business logic and data access (Firestore, localStorage, external APIs); pages a
 ## Scripts and Verification
 
 - `scripts/generate-error-pages.js` — Writes the eleven static error shells in `src/views` from one template and page-data table; run by `npm run dev` and `npm run build`, or directly through `npm run generate:errors`.
-- `scripts/generate-sitemap.js` — Writes public/sitemap.xml for core routes plus a hardcoded list of known tales and chapters; run by npm run build.
+- `scripts/generate-sitemap.js` — Writes public/sitemap.xml for core routes plus a hardcoded list of known tales and chapters; each `<lastmod>` is the commit date of the file that produces the URL, so the output is deterministic and a build no longer rewrites every date; run by npm run build.
+- `scripts/__tests__/generate-sitemap.test.js` — Vitest tests for `scripts/generate-sitemap.js`: two generations are identical, `lastmod` is omitted rather than invented when git is unavailable, and each URL carries its own source's date instead of the build date.
 - `scripts/lib/__tests__/css-token-literals.test.js` — Vitest tests for `scripts/lib/css-token-literals.mjs`: the exact rung table, refusal to decompose calc/clamp/percentage/negative values, and the substring case (`1.1rem` must not become `1.var(--space-4)`) that a naive replace produces.
 - `scripts/lib/contrast.mjs` — Shared contrast measurement used by both `scripts/audit-contrast.mjs` and `e2e/specs/contrast.spec.js`: resolves effective colours through gradients and inherited alpha, then scores each text node against AA.
 - `scripts/lib/css-token-literals.mjs` — Single source of truth for what counts as a spacing, radius or colour literal: parses declarations, maps a value to its ladder rung, and refuses values it cannot express exactly. Consumed by `lint-tokens.mjs` and `migrate-css-literals.mjs` so the check and the fix can never disagree.

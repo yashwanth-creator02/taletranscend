@@ -236,7 +236,7 @@ body.page-shelf #mobile-dock-container {
 @media (min-width: 640px) {
   #shelf-grid {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1.25rem;
+    gap: var(--space-4-5);
   }
 }
 
