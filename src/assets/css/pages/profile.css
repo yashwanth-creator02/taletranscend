@@ -136,97 +136,102 @@ body {
   width: 100%;
 }
 
-/* â”€â”€ Desktop (>= 1200px): Fluid 3-Column Workspace â”€â”€ */
-@media (min-width: 1200px) {
-  .profile-main-layout {
-    display: grid;
-    grid-template-columns: var(--left-panel-width, 430px) 4px minmax(0, 1fr) 4px var(
-        --right-panel-width,
-        340px
-      );
-    height: 100vh;
-    overflow: hidden;
-  }
+/* Layout modes. JS (src/pages/profile/layout.js) derives the mode from the
+   real column widths and the viewport, because the user can widen the two
+   side panels until the centre column no longer fits the chrome. The head
+   script in profile.html mirrors the same formula for the first paint.
+   three: fixed left + fluid centre + fixed right, each column own scrollbar.
+   two:   fixed left pillar (viewport sticky) + fluid content, page scrolls.
+   one:   single-column stream (mobile media query at the bottom of this file).
+   The min-width: 1200px gate that used to own this is gone on purpose: two
+   mode must be able to engage above 1200px, otherwise widening a side panel
+   squeezes the centre column and its metric cards overflow. */
 
-  .pillar-left,
-  #column-chronicles,
-  #column-insights {
-    height: 100%;
-    overflow-y: auto;
-  }
-
-  body {
-    overflow: hidden;
-    height: 100vh;
-  }
-
-  .insights-metric-grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
+/* ── THREE (desktop) ── */
+html[data-profile-layout='three'] .profile-main-layout {
+  display: grid;
+  grid-template-columns: var(--left-panel-width, 430px) 4px minmax(0, 1fr) 4px var(
+      --right-panel-width,
+      340px
+    );
+  height: 100vh;
+  overflow: hidden;
 }
 
-/* â”€â”€ Tablet (768px - 1199px): 2-Column Responsive Workspace â”€â”€ */
-@media (min-width: 768px) and (max-width: 1199px) {
-  .profile-main-layout {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: var(--space-5);
-    padding: var(--space-5);
-    height: auto;
-    min-height: 100vh;
-    overflow-y: auto;
-  }
+html[data-profile-layout='three'] .pillar-left,
+html[data-profile-layout='three'] #column-chronicles,
+html[data-profile-layout='three'] #column-insights {
+  height: 100%;
+  overflow-y: auto;
+}
 
-  .pillar-left {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: var(--space-5);
-    align-self: start;
-    height: fit-content;
-    max-height: calc(100vh - var(--space-8));
-    overflow-y: auto;
-  }
+html[data-profile-layout='three'] body {
+  overflow: hidden;
+  height: 100vh;
+}
 
-  #column-chronicles {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-    overflow: visible;
-  }
+html[data-profile-layout='three'] .insights-metric-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 
-  #column-insights {
-    grid-column: 2;
-    grid-row: 2;
-    height: auto;
-    overflow: visible;
-    border-top: 1px solid rgb(var(--light-rgb) / var(--a-04));
-    padding-top: var(--space-6);
-  }
+/* ── TWO (tablet / desktop-until-it-fits) ── */
+html[data-profile-layout='two'] .profile-main-layout {
+  display: grid;
+  /* The saved panel width is respected here, capped so the content column
+     keeps room. Drag-resizing is clamped by layout.js so three mode can only
+     be lost on a viewport change, never by a drag that leaves no handles. */
+  grid-template-columns: min(var(--left-panel-width, 430px), 380px) minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-5);
+  height: auto;
+  min-height: 100vh;
+}
 
-  .insights-metric-grid {
-    display: grid;
-    /* Four 1fr tracks forced the metric cards past the narrow tablet column.
-       Auto-fit keeps 2x2 at 768px and expands to 4-up once there is room. */
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    gap: var(--space-4);
-  }
+html[data-profile-layout='two'] .pillar-left {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: var(--space-5);
+  align-self: start;
+  height: fit-content;
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+}
 
-  .insights-metric-grid > * {
-    min-width: 0;
-  }
+html[data-profile-layout='two'] #column-chronicles {
+  grid-column: 2;
+  grid-row: 1;
+  height: auto;
+  overflow: visible;
+}
 
-  .resize-handle {
-    display: none !important;
-  }
+html[data-profile-layout='two'] #column-insights {
+  grid-column: 2;
+  grid-row: 2;
+  height: auto;
+  overflow: visible;
+  border-top: 1px solid rgb(var(--light-rgb) / var(--a-04));
+  padding-top: var(--space-6);
+}
 
-  body {
-    overflow-x: hidden;
-    overflow-y: auto;
-    height: auto;
-  }
+html[data-profile-layout='two'] .insights-metric-grid {
+  display: grid;
+  /* Four 1fr tracks forced the metric cards past the narrow tablet column.
+     Auto-fit keeps 2x2 at the narrowest and expands to 4-up once there is room. */
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-4);
+}
+
+html[data-profile-layout='two'] .insights-metric-grid > * {
+  min-width: 0;
+}
+
+html[data-profile-layout='two'] body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: auto;
 }
 
 /* Long display names are flex items; without a constrained parent they keep
@@ -494,6 +499,12 @@ body {
  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .resize-handle {
   display: none;
+}
+
+/* Resizing only exists while all three columns are on stage. */
+html[data-profile-layout='two'] .resize-handle,
+html[data-profile-layout='one'] .resize-handle {
+  display: none !important;
 }
 
 @media (min-width: 1200px) {

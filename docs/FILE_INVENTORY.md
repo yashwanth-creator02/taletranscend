@@ -179,7 +179,8 @@ Each directory under `src/pages/` holds the JavaScript for one HTML shell in `sr
 
 - `src/pages/profile/ai-name.js` — Calls Gemini to suggest a mythic storyteller name from the user bio.
 - `src/pages/profile/index.js` — Barrel re-exporting profile sync, ui, profileState, and GENRE_OPTIONS.
-- `src/pages/profile/layout.js` — Profile layout: resizable panel widths, modal focus trap/Escape/backdrop, tab triggers, genre chips, goal bar.
+- `src/pages/profile/layout.js` — Profile layout modes (`resolveLayoutMode`), resizable panel widths with drag clamp to the three-mode floor, modal focus trap/Escape/backdrop, tab triggers, genre chips, goal bar.
+- `src/pages/profile/__tests__/layout-mode.test.js` — Vitest tests for `resolveLayoutMode` — one/two/three column selection at breakpoints and when widened panels starve the centre column.
 - `src/pages/profile/profile.js` — Profile page entry: auth, profile sync, continue reading, contributions, drafts, account deletion, sign-out, and back-pill navigation (`handleProfileBack` / `initProfileBackButton`).
 - `src/pages/profile/state.js` — `profileState` singleton and the GENRE_OPTIONS list used by the profile form.
 - `src/pages/profile/sync.js` — Firestore profile listener, profile save with validation, author registry save, computed stats.

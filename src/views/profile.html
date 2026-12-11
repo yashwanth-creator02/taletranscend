@@ -60,6 +60,31 @@
       })();
     </script>
 
+    <script>
+      /* Layout mode before first paint. Same formula and constants as
+         src/pages/profile/layout.js — keep the two in sync. A CSS media
+         query cannot decide this because the user can widen the side panels
+         until the centre column no longer fits. */
+      (function () {
+        try {
+          var clamp = function (v, min, max) {
+            return Math.max(min, Math.min(max, v));
+          };
+          var l = parseInt(localStorage.getItem('profile_left_width'), 10);
+          var r = parseInt(localStorage.getItem('profile_right_width'), 10);
+          var left = isNaN(l) ? 430 : clamp(l, 280, 520);
+          var right = isNaN(r) ? 340 : clamp(r, 280, 500);
+          var root = document.documentElement;
+          root.style.setProperty('--left-panel-width', left + 'px');
+          root.style.setProperty('--right-panel-width', right + 'px');
+          var vw = window.innerWidth;
+          var mode =
+            vw < 768 ? 'one' : vw >= 1200 && vw - left - right - 8 >= 320 ? 'three' : 'two';
+          root.setAttribute('data-profile-layout', mode);
+        } catch (e) {}
+      })();
+    </script>
+
     <style>
       /* Critical Anti-FOUC Gate */
       html {
