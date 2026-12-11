@@ -109,5 +109,9 @@ agents/skills/
 # Graphify knowledge-graph output (regenerated locally)
 graphify-out/
 
+# Magic Context's per-repository store (session history, historian); its own
+# .gitignore covers the contents, this covers the wrapper it writes them into.
+.cortexkit/
+
 # Plan-execution scratch (superpowers ledger and briefs)
 .superpowers/
