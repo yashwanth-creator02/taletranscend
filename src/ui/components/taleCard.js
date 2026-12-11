@@ -402,7 +402,7 @@ function _createTaleCard(tale, progressPercent, readTimeMap = {}, bookmarkMap = 
         <!-- Footer: Metadata & Action -->
         <div class="tale-card__footer flex items-center justify-between pt-2 sm:pt-3 mt-auto border-t border-line gap-1.5">
           <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
-            ${_metaItem('layers', `${chapterCount} ${Number(chapterCount) === 1 ? 'Chapter' : 'Chapters'}`)}
+            ${_metaItem('layers', `${chapterCount}`)}
             ${_reactionItem(reactionCount)}
             <span class="tale-card__readtime hidden sm:inline-flex">${timeBadge}</span>
           </div>
