@@ -612,6 +612,15 @@ body {
     box-shadow var(--transition-normal);
 }
 
+/* Minimum size for the user identity card (the one holding the avatar cluster). */
+.identity-card:has(.avatar-container) {
+  min-width: calc(var(--space-10) + var(--space-8) + var(--space-6));
+  min-height: calc(
+    var(--space-10) + var(--space-10) + var(--space-10) + var(--space-9) + var(--space-8) +
+      var(--space-7) + var(--space-6)
+  );
+}
+
 .identity-card:hover {
   border-color: rgb(var(--accent-rgb) / var(--a-06));
   box-shadow:

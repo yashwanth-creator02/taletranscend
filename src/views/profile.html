@@ -349,6 +349,56 @@
             </div>
           </div>
 
+          <!-- ── Achievements ───────────────────────── -->
+          <section id="profile-achievements-section" class="pb-10">
+            <div
+              class="section-header flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-5 sm:mb-6"
+            >
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h2
+                    class="profile-section-heading text-xl sm:text-2xl md:text-3xl font-cinzel font-bold tracking-wide"
+                  >
+                    Achievements
+                  </h2>
+                  <div class="info-tooltip-wrap">
+                    <button
+                      type="button"
+                      class="p-2 -m-1 text-muted hover:text-accent-tint transition-colors cursor-help"
+                      aria-label="Achievements section info"
+                    >
+                      <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="info-tooltip-box">
+                      Honors earned through reading chronicles, authoring legends, and building
+                      community.
+                    </div>
+                  </div>
+                </div>
+                <div class="rune-divider"></div>
+                <p class="text-muted text-xs sm:text-sm mt-2 max-w-md font-medium">
+                  Milestones forged through reading and authorship.
+                </p>
+              </div>
+
+              <!-- Unlocked Counter Shield -->
+              <div
+                id="achievements-unlocked-badge"
+                class="mythic-badge flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-line bg-surface-1 shrink-0"
+              >
+                <i data-lucide="award" class="w-3.5 h-3.5 text-rune"></i>
+                <span class="text-xs font-bold text-ink">
+                  <span id="achievements-unlocked-count">0</span> / 12 Unlocked
+                </span>
+              </div>
+            </div>
+
+            <!-- Achievements Grid -->
+            <div id="achievements-grid" class="grid grid-cols-1 gap-3.5 sm:gap-4">
+              <!-- Cards dynamically populated by renderAchievements -->
+            </div>
+          </section>
+
           <!-- Author / Scribe Registry Card -->
           <div
             id="author-registry-card"
@@ -702,59 +752,6 @@
             <!-- Drafts -->
             <div id="contrib-panel-drafts" hidden>
               <div id="drafts-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"></div>
-            </div>
-          </section>
-
-          <!-- ── Achievements ───────────────────────── -->
-          <section id="profile-achievements-section" class="pb-10">
-            <div
-              class="section-header flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-5 sm:mb-6"
-            >
-              <div>
-                <div class="flex items-center gap-2.5">
-                  <h2
-                    class="profile-section-heading text-xl sm:text-2xl md:text-3xl font-cinzel font-bold tracking-wide"
-                  >
-                    Achievements
-                  </h2>
-                  <div class="info-tooltip-wrap">
-                    <button
-                      type="button"
-                      class="p-2 -m-1 text-muted hover:text-accent-tint transition-colors cursor-help"
-                      aria-label="Achievements section info"
-                    >
-                      <i data-lucide="info" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <div class="info-tooltip-box">
-                      Honors earned through reading chronicles, authoring legends, and building
-                      community.
-                    </div>
-                  </div>
-                </div>
-                <div class="rune-divider"></div>
-                <p class="text-muted text-xs sm:text-sm mt-2 max-w-md font-medium">
-                  Milestones forged through reading and authorship.
-                </p>
-              </div>
-
-              <!-- Unlocked Counter Shield -->
-              <div
-                id="achievements-unlocked-badge"
-                class="mythic-badge flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-line bg-surface-1 shrink-0"
-              >
-                <i data-lucide="award" class="w-3.5 h-3.5 text-rune"></i>
-                <span class="text-xs font-bold text-ink">
-                  <span id="achievements-unlocked-count">0</span> / 12 Unlocked
-                </span>
-              </div>
-            </div>
-
-            <!-- Achievements Grid -->
-            <div
-              id="achievements-grid"
-              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4"
-            >
-              <!-- Cards dynamically populated by renderAchievements -->
             </div>
           </section>
         </div>
