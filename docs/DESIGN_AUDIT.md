@@ -639,3 +639,29 @@ settings    1,2                  ok
 toc         1,2,3,3,3,3,2,3,4,4  ok
 contribution (no headings)
 ```
+
+### 13.7 Glass surfaces: review remediation (2026-12-12)
+
+A review of 13.6 found the branch had swept the visible slabs but left three
+reachable ones behind aliases the token flip never touched, and two lint rules
+whose blind spots would have let the next slab through silently.
+
+| Finding                                                                                                                                | Fix                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home cards and the home CTA box painted `--card-elevated-bg: var(--grey-900)`, an alias outside the flipped set                        | transcendental value is now `rgb(var(--light-rgb) / 0.06)`; the existing 20px blur on `.home-tale-card` finally has something to blur                                                                                |
+| `.atelier-manuscript-pane` ended its gradient stack with `var(--bg-base)`, so the largest pane on the writing page was still the floor | ends with `rgb(var(--bg-base-rgb) / 0.45)`                                                                                                                                                                           |
+| `--footer-bg: #020204` cut the atmosphere off at the page bottom                                                                       | `rgb(var(--light-rgb) / 0.04)`                                                                                                                                                                                       |
+| Rule 1 matched per line, so a wrapped `background:` value was invisible to it, and it ignored raw `rgb(... / 0.95)` compositions       | rewritten to scan declaration by declaration over a brace-tracked prelude stack, with comments blanked first (an apostrophe in prose used to derail the scanner), covering opaque aliases and compositions `>= 0.85` |
+| Selector recovery took the last line before the brace, so a multiline selector list or a `@media` wrapper mis-attributed the theme     | the full prelude chain is carried, and exemptions match against it                                                                                                                                                   |
+| Rule 2 checked six tokens, the first definition only, and ignored gradient and alias tokens                                            | thirteen tokens, every definition, plus literal `rgb(...)` opacity                                                                                                                                                   |
+| `.skip-link` had been left exempt while its fill went translucent, so a keyboard focus target over cover art could vanish              | fill is `rgb(var(--bg-base-rgb) / 0.92)`; the exemption now has a reason and a ratchet                                                                                                                               |
+| The toast alpha edit was dead code behind a later `!important`                                                                         | removed rather than left to mislead                                                                                                                                                                                  |
+| Placeholders in `.input-mythic` and `.home-search__input` sat at ~1.7:1                                                                | `var(--text-muted)`, matching contribution                                                                                                                                                                           |
+| `.info-tooltip-box` 0.95, `.shelf-card .options-menu` 0.95, `.chronicler-letter-card` gradient                                         | 0.65, 0.62, and a 0.72-to-0.55 well                                                                                                                                                                                  |
+| Five alpha rungs were referenced but never defined                                                                                     | `--a-12/16/24/60/80` added; every declaration that used them had been dropped at computed-value time                                                                                                                 |
+
+Scrims stay dark and are now declared: card image wraps, the tale hero gradient,
+the pill over a relic thumbnail, the hero glow fading into the floor, and the
+two dialog overlays. Both lint rules were verified by negative test: aliasing a
+pane token back to `var(--grey-900)` fails rule 2, and a multiline
+`background: var(--grey-900)` in a page stylesheet fails rule 1.

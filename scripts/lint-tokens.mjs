@@ -155,66 +155,199 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
 // Every surface in the transcendental theme is a pane over the atmosphere, so
 // an area fill that resolves to an opaque primitive is a regression to the
 // solid slab this theme was built to remove. The page floor is the exception,
-// as are the reader and login worlds (they own their palettes), print, the dev
-// badge and the skip link (a focus target that must never be see-through).
+// as are the reader and login worlds (they own their palettes) and print.
+//
+// Scanned declaration by declaration, not line by line: a `background` whose
+// value wraps onto following lines is the exact shape that hid two slabs.
 {
-  const OPAQUE_FILL =
-    /background(?:-color)?\s*:\s*var\(--(?:bg-base|grey-950|grey-900|grey-850|surface-veil)\)\s*;/;
-  const FLOOR = /(?:^|[\s,>])(?:html|body)(?:$|[\s,{:.])/;
-  // Ratchet: this list may only shrink. Each entry is a declared exception, and
-  // one that stops matching a real declaration fails the lint.
-  const EXEMPT_SELECTORS = ['.skip-link', '.dev-badge'];
-  const WORLD = new Set([
+  const WORLDS = new Set([
     'src/assets/css/pages/reader.css',
     'src/assets/css/pages/login.css',
     'src/assets/css/print.css',
   ]);
+  const FLOOR = /^(?:html|body)\b/;
+  const OPAQUE_ALIAS = /var\(--(?:bg-base|grey-950|grey-900|grey-850|surface-veil)\)/;
+  const OPAQUE_COMPOSITION =
+    /rgb\(var\(--(?:bg-base|bg-overlay|dark)-rgb\)\s*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)/;
+
+  // Ratchet: this list may only shrink. A key that stops matching a real
+  // declaration fails the lint, so the exemption cannot outlive its reason.
+  const EXEMPT = new Map([
+    ['.skip-link', 'focus target that must stay opaque over arbitrary content'],
+    ['.dev-badge', 'dev-only marker'],
+    ['.atmosphere-base', 'the atmosphere is the ground the panes sit on'],
+    ['.modal-overlay', 'dialog scrim: its job is to hide what is behind it'],
+    ['.command-overlay', 'dialog scrim: its job is to hide what is behind it'],
+    ['.hero-cover-backdrop-overlay', 'scrim that keeps hero text off the cover art'],
+    ['.home-hero__glow', 'hero glow fading into the page floor'],
+    ['.reliquary-item__pill', 'label scrim held over artwork so its text stays legible'],
+    ['.shelf-card__media', 'scrim under cover art'],
+  ]);
+
+  // Prelude stack: a declaration block's full selector chain decides its theme,
+  // not the last line before the brace.
+  function blocks(css) {
+    const out = [];
+    const stack = [];
+    let prelude = '';
+    let quote = null;
+    for (let i = 0; i < css.length; i++) {
+      const ch = css[i];
+      if (quote) {
+        prelude += ch;
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        quote = ch;
+        prelude += ch;
+        continue;
+      }
+      if (ch === '{') {
+        stack.push({ prelude: prelude.trim(), from: i + 1 });
+        prelude = '';
+      } else if (ch === '}') {
+        const top = stack.pop();
+        if (top && !top.prelude.startsWith('@')) {
+          out.push({
+            chain: [...stack.map((b) => b.prelude), top.prelude],
+            body: css.slice(top.from, i),
+            offset: top.from,
+          });
+        }
+        prelude = '';
+      } else if (ch === ';') {
+        prelude = '';
+      } else {
+        prelude += ch;
+      }
+    }
+    return out;
+  }
+
+  function declarations(body) {
+    const out = [];
+    let depth = 0;
+    let current = '';
+    let start = 0;
+    for (let i = 0; i < body.length; i++) {
+      const ch = body[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === ';' && depth === 0) {
+        out.push({ text: current, at: start });
+        current = '';
+        start = i + 1;
+        continue;
+      }
+      current += ch;
+    }
+    if (current.trim()) out.push({ text: current, at: start });
+    return out
+      .map(({ text, at }) => {
+        const colon = text.indexOf(':');
+        return colon < 0
+          ? null
+          : { prop: text.slice(0, colon).trim(), value: text.slice(colon + 1).trim(), at };
+      })
+      .filter(Boolean);
+  }
+
+  const lineAt = (css, offset) => css.slice(0, offset).split('\n').length;
+  const used = new Set();
 
   for (const file of walk(join(ROOT, 'src/assets/css'), ['.css'])) {
     const rel = relative(ROOT, file).split('\\').join('/');
-    if (WORLD.has(rel)) continue;
+    if (WORLDS.has(rel)) continue;
 
-    const lines = readFileSync(file, 'utf8').split('\n');
-    lines.forEach((line, i) => {
-      if (!OPAQUE_FILL.test(line)) return;
-      let selector = '';
-      for (let j = i; j >= 0; j--) {
-        const t = lines[j].trim();
-        if (t.endsWith('{') || t.endsWith(',')) {
-          selector = t.replace(/\{$/, '').trim();
-          break;
-        }
+    const css = readFileSync(file, 'utf8');
+    // Blank comments to the same length first: an apostrophe in prose (user's)
+    // otherwise opens a string the scanner never closes, and every rule after
+    // it is silently mis-attributed. Offsets stay valid for line reporting.
+    const scanned = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+    for (const block of blocks(scanned)) {
+      const selector = block.chain.join(' ');
+      const exemptKey = [...EXEMPT.keys()].find((key) => selector.includes(key));
+      if (exemptKey) used.add(exemptKey);
+      const exempt =
+        FLOOR.test(block.chain[block.chain.length - 1]) ||
+        /data-app-theme='(?:light|dark)'/.test(selector) ||
+        Boolean(exemptKey);
+
+      for (const decl of declarations(block.body)) {
+        if (!/^background(?:-color|-image)?$/.test(decl.prop)) continue;
+        if (!OPAQUE_ALIAS.test(decl.value) && !OPAQUE_COMPOSITION.test(decl.value)) continue;
+        if (exempt) continue;
+        violations.push({
+          rel,
+          line: lineAt(css, block.offset + decl.at),
+          what: 'opaque surface fill',
+          text: `${selector} -> ${decl.prop}: ${decl.value.replace(/\s+/g, ' ')}`,
+        });
       }
-      if (FLOOR.test(selector)) return;
-      if (EXEMPT_SELECTORS.some((s) => selector.includes(s))) return;
-      // The other two themes keep their opaque surfaces on purpose.
-      if (/data-app-theme='(?:light|dark)'/.test(selector)) return;
+    }
+  }
+
+  for (const key of EXEMPT.keys()) {
+    if (!used.has(key)) {
       violations.push({
-        rel,
-        line: i + 1,
-        what: 'opaque surface fill',
-        text: `${selector} -> ${line.trim()}`,
+        rel: 'scripts/lint-tokens.mjs',
+        line: 1,
+        what: 'stale surface exemption',
+        text: key,
       });
-    });
+    }
   }
 }
 
 // The transcendental surface tokens themselves must stay translucent: an alias
 // back to a grey primitive would silently turn every pane opaque again, in a
-// file no page-level review would think to open.
+// file no page-level review would think to open. Every definition is checked,
+// because a later duplicate is the one CSS actually uses.
 {
-  const css = readFileSync(join(ROOT, 'src/assets/css/tokens.css'), 'utf8');
+  const rel = 'src/assets/css/tokens.css';
+  const css = readFileSync(join(ROOT, rel), 'utf8');
+  const TOKENS = [
+    '--bg-elevated',
+    '--bg-overlay',
+    '--surface-1',
+    '--surface-2',
+    '--surface-3',
+    '--surface-4',
+    '--surface-gradient',
+    '--surface-gradient-strong',
+    '--card-elevated-bg',
+    '--footer-bg',
+    '--nav-bg',
+    '--nav-bg-scrolled',
+    '--toast-bg',
+  ];
+  const OPAQUE_VALUE =
+    /^#|var\(--grey-|var\(--bg-base\)|rgb\([^)]*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)/;
+
+  function decls(bodyText) {
+    return bodyText
+      .split(';')
+      .map((chunk) => {
+        const colon = chunk.indexOf(':');
+        return colon < 0
+          ? null
+          : { prop: chunk.slice(0, colon).trim(), value: chunk.slice(colon + 1).trim() };
+      })
+      .filter(Boolean);
+  }
+
   const start = css.indexOf("[data-app-theme='transcendental'] {");
   if (start === -1) {
     violations.push({
-      rel: 'src/assets/css/tokens.css',
+      rel,
       line: 1,
       what: 'transcendental block not found',
       text: "[data-app-theme='transcendental'] {",
     });
   } else {
     let depth = 0;
-    let end = start;
+    let end = css.length;
     for (let i = css.indexOf('{', start); i < css.length; i++) {
       if (css[i] === '{') depth++;
       else if (css[i] === '}' && --depth === 0) {
@@ -222,27 +355,16 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
         break;
       }
     }
-    const block = css.slice(start, end);
-    const TOKENS = [
-      '--bg-elevated',
-      '--bg-overlay',
-      '--surface-1',
-      '--surface-2',
-      '--surface-3',
-      '--surface-4',
-    ];
-    for (const token of TOKENS) {
-      const m = new RegExp(`${token}\\s*:\\s*([^;]+);`).exec(block);
-      if (!m) continue;
-      const value = m[1].trim();
-      if (/^#|var\(--grey-|var\(--bg-base\)/.test(value)) {
-        violations.push({
-          rel: 'src/assets/css/tokens.css',
-          line: css.slice(0, start + m.index).split('\n').length,
-          what: 'transcendental surface token is opaque',
-          text: `${token}: ${value}`,
-        });
-      }
+    const block = css.slice(start + 1, end);
+    for (const decl of decls(block)) {
+      if (!TOKENS.includes(decl.prop)) continue;
+      if (!OPAQUE_VALUE.test(decl.value)) continue;
+      violations.push({
+        rel,
+        line: 1,
+        what: 'transcendental surface token is opaque',
+        text: `${decl.prop}: ${decl.value}`,
+      });
     }
   }
 }

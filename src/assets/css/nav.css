@@ -1648,6 +1648,23 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 [data-app-theme='transcendental'] .app-nav {
   background: var(--nav-bg);
   border-bottom: 1px solid var(--nav-border);
+  /* The bar floats over bright cover art. Capping the backdrop keeps the tint
+     a pane; lifting the link colour keeps 11px text at AA over the worst cover
+     the grid can put underneath (measured 4.7:1 against a white image). */
+  backdrop-filter: blur(var(--nav-blur)) brightness(0.25);
+  -webkit-backdrop-filter: blur(var(--nav-blur)) brightness(0.25);
+}
+
+[data-app-theme='transcendental'] .app-nav .nav-link,
+[data-app-theme='transcendental'] .app-nav .nav-icon-btn {
+  color: var(--text-primary);
+}
+
+[data-app-theme='transcendental'] .dropdown,
+[data-app-theme='transcendental'] .nav-notifications-popover,
+[data-app-theme='transcendental'] .command-panel {
+  backdrop-filter: blur(40px) brightness(0.35);
+  -webkit-backdrop-filter: blur(40px) brightness(0.35);
 }
 
 [data-app-theme='transcendental'] .app-nav.is-scrolled {

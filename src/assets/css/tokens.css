@@ -145,13 +145,13 @@ html[data-app-theme='transcendental'],
   --shadow-glow-lg: 0 18px 40px rgb(var(--accent-rgb) / var(--a-07));
 
   --nav-bg: rgb(var(--light-rgb) / var(--a-04));
-  --nav-bg-scrolled: rgb(var(--light-rgb) / var(--a-05));
-  --nav-border: rgb(var(--light-rgb) / var(--a-03));
+  --nav-bg-scrolled: rgb(var(--light-rgb) / var(--a-04));
+  --nav-border: rgb(var(--light-rgb) / var(--a-05));
 
   /* Section pacing & atmospheric grounds */
   --section-alt-bg: rgb(7 7 12 / 0.6);
-  --footer-bg: #020204;
-  --card-elevated-bg: var(--grey-900);
+  --footer-bg: rgb(var(--light-rgb) / var(--a-02));
+  --card-elevated-bg: rgb(var(--light-rgb) / var(--a-03));
 
   /* Diversified Mythic Accents */
   --mythic-gold: #fbbf24;
@@ -637,6 +637,13 @@ html[data-app-theme='light'],
   --a-30: 0.3;
   --a-40: 0.4;
   --a-50: 0.5;
+  /* Rungs the stylesheets already referenced but that were never defined, so
+     every declaration using them was dropped at computed-value time. */
+  --a-12: 0.12;
+  --a-16: 0.16;
+  --a-24: 0.24;
+  --a-60: 0.6;
+  --a-80: 0.8;
 
   --success: rgb(var(--success-rgb));
   --warning: rgb(var(--warning-rgb));

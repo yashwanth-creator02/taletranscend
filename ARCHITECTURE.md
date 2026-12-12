@@ -171,10 +171,25 @@ through it. Three rules keep that true:
 `npm run lint:tokens` enforces rules 1 and the token half of 3: an opaque
 surface fill, or a transcendental surface token aliased back to a grey
 primitive, fails the build (`scripts/lint-tokens.mjs`, the "Surface opacity"
-block). The dark and light themes keep their opaque surfaces deliberately and
-are excluded by selector; the reader and login pages own their own palettes and
-are excluded by file. Image scrims — card image wraps, hero gradients, pills
-over thumbnails — are not panes and stay dark.
+block). It scans declaration by declaration rather than line by line, because a
+`background` whose value wraps onto the next line is exactly the shape that hid
+two slabs, and it treats an `rgb(var(--bg-overlay-rgb) / 0.95)` composition as
+opaque whatever route it takes.
+
+The dark and light themes keep their opaque surfaces deliberately and are
+excluded by selector; the reader and login pages own their own palettes and are
+excluded by file. Image scrims are not panes and stay dark — card image wraps,
+the tale hero gradient, the pill over a relic thumbnail, and the hero glow that
+fades into the page floor — as are dialog scrims (`.modal-overlay`,
+`.command-overlay`), the atmosphere's own ground layer, the skip link (a focus
+target that must never be see-through) and the dev badge. Those seven
+exceptions are declared in one `EXEMPT` map with a reason each, and an entry
+that stops matching a real selector fails the lint, so the list can only shrink.
+
+Every `--a-NN` alpha rung a stylesheet references must exist: five were
+referenced but never defined (`--a-12`, `--a-16`, `--a-24`, `--a-60`, `--a-80`),
+which silently dropped their whole declaration at computed-value time — a
+missing tooltip colour, a danger state with no tint.
 
 Tailwind scans `src/**` explicitly via `@source '../../**/*.{js,ts,html}';` in
 `base.css`. Do not remove it: `vite.config.js` sets `root` to `src/views`, and

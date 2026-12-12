@@ -987,7 +987,7 @@
 }
 
 .theme-option-card.active {
-  background: rgb(var(--accent-rgb) / var(--a-12));
+  background: rgb(var(--accent-rgb) / var(--a-06));
   border-color: rgb(var(--accent-rgb) / var(--a-40));
   box-shadow: 0 4px 16px -4px rgb(var(--accent-rgb) / var(--a-25));
 }
@@ -998,7 +998,7 @@
   width: 100%;
   height: 60px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgb(var(--light-rgb) / var(--a-12));
+  border: 1px solid rgb(var(--light-rgb) / var(--a-06));
   padding: var(--space-2);
   display: flex;
   flex-direction: column;
@@ -1099,13 +1099,13 @@
 }
 
 .theme-option-card__mode-tag--light {
-  background: rgb(var(--rune-rgb) / var(--a-12));
+  background: rgb(var(--rune-rgb) / var(--a-06));
   color: rgb(var(--rune-rgb));
   border: 1px solid rgb(var(--rune-rgb) / var(--a-30));
 }
 
 .theme-option-card__mode-tag--dark {
-  background: rgb(var(--accent-rgb) / var(--a-12));
+  background: rgb(var(--accent-rgb) / var(--a-06));
   color: rgb(var(--accent-light-rgb));
   border: 1px solid rgb(var(--accent-rgb) / var(--a-30));
 }
@@ -1163,7 +1163,7 @@
 }
 
 .settings-font-chip.active {
-  background: rgb(var(--accent-rgb) / var(--a-12));
+  background: rgb(var(--accent-rgb) / var(--a-06));
   border-color: rgb(var(--accent-rgb) / var(--a-40));
   color: var(--text-primary);
   box-shadow: 0 4px 16px -4px rgb(var(--accent-rgb) / var(--a-25));
@@ -1716,6 +1716,8 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* No backdrop-filter here: the backdrop element behind already blurs, and a
+   second filter would blur twice. */
 .settings-modal-card {
   position: relative;
   z-index: 1;
@@ -1723,7 +1725,7 @@
   max-width: 500px;
   border-radius: var(--radius-xl);
   background: var(--bg-overlay);
-  border: 1px solid rgb(var(--light-rgb) / var(--a-12));
+  border: 1px solid rgb(var(--light-rgb) / var(--a-06));
   box-shadow: var(--shadow-xl);
   overflow: hidden;
   display: flex;
@@ -1851,7 +1853,7 @@
 
 [data-app-theme='light'] .settings-back-btn {
   background: rgb(var(--bg-overlay-rgb) / 0.9);
-  border-color: rgb(var(--light-rgb) / var(--a-12));
+  border-color: rgb(var(--light-rgb) / var(--a-06));
 }
 
 [data-app-theme='light'] .settings-input {
@@ -1870,7 +1872,7 @@
 
 [data-app-theme='light'] .theme-option-card {
   background: rgb(var(--bg-overlay-rgb) / 0.95);
-  border-color: rgb(var(--light-rgb) / var(--a-12));
+  border-color: rgb(var(--light-rgb) / var(--a-06));
   box-shadow: 0 2px 8px -2px rgb(var(--dark-rgb) / 0.06);
 }
 
@@ -1909,7 +1911,7 @@
 
 [data-app-theme='light'] .settings-modal-card {
   background: var(--grey-900);
-  border-color: rgb(var(--light-rgb) / var(--a-12));
+  border-color: rgb(var(--light-rgb) / var(--a-06));
   box-shadow: 0 20px 45px -10px rgb(var(--dark-rgb) / 0.15);
 }
 
@@ -1920,7 +1922,7 @@
 
 [data-app-theme='light'] .settings-font-chip {
   background: rgb(var(--bg-overlay-rgb) / 0.95);
-  border-color: rgb(var(--light-rgb) / var(--a-12));
+  border-color: rgb(var(--light-rgb) / var(--a-06));
 }
 
 [data-app-theme='light'] .settings-font-chip:hover {
@@ -1935,7 +1937,7 @@
 
 [data-app-theme='light'] .setting-measure-btn {
   background: rgb(var(--bg-overlay-rgb) / 0.95);
-  border-color: rgb(var(--light-rgb) / var(--a-12));
+  border-color: rgb(var(--light-rgb) / var(--a-06));
   color: var(--text-secondary);
 }
 
@@ -2030,7 +2032,7 @@
 
 .settings-back-btn:hover {
   background:
-    linear-gradient(rgb(var(--dark-rgb) / var(--a-12)), rgb(var(--dark-rgb) / var(--a-12))),
+    linear-gradient(rgb(var(--dark-rgb) / var(--a-06)), rgb(var(--dark-rgb) / var(--a-06))),
     var(--accent-gradient);
   border-color: transparent;
   color: var(--text-on-accent);

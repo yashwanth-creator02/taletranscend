@@ -230,7 +230,7 @@
       transparent 70%
     ),
     radial-gradient(circle at 85% 85%, rgb(var(--rune-rgb) / var(--a-02)), transparent 50%),
-    var(--bg-base);
+    rgb(var(--bg-base-rgb) / 0.45);
 }
 
 .manuscript-card {

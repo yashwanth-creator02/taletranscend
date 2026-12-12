@@ -350,7 +350,7 @@
 }
 
 .input-mythic::placeholder {
-  color: var(--text-disabled);
+  color: var(--text-muted);
 }
 
 .input-mythic:hover:not(:disabled) {
@@ -799,7 +799,6 @@
   max-width: 100%;
   border-radius: var(--radius-xl);
   border: 1px solid rgb(var(--light-rgb) / var(--a-10));
-  background: rgb(var(--bg-overlay-rgb) / 0.5);
   backdrop-filter: blur(var(--blur-xl));
   -webkit-backdrop-filter: blur(var(--blur-xl));
   box-shadow:
