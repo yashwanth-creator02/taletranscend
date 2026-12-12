@@ -144,9 +144,9 @@ html[data-app-theme='transcendental'],
   --shadow-glow: 0 0 20px rgb(var(--accent-rgb) / var(--a-06));
   --shadow-glow-lg: 0 18px 40px rgb(var(--accent-rgb) / var(--a-07));
 
-  --nav-bg: rgb(3 3 5 / 0.75);
-  --nav-bg-scrolled: rgb(3 3 5 / 0.96);
-  --nav-border: rgb(var(--light-rgb) / var(--a-02));
+  --nav-bg: rgb(var(--light-rgb) / var(--a-04));
+  --nav-bg-scrolled: rgb(var(--light-rgb) / var(--a-05));
+  --nav-border: rgb(var(--light-rgb) / var(--a-03));
 
   /* Section pacing & atmospheric grounds */
   --section-alt-bg: rgb(7 7 12 / 0.6);

@@ -72,7 +72,7 @@
   }
 
   #sidebar .sidebar-inner {
-    background: rgb(var(--bg-overlay-rgb) / 0.55);
+    background: rgb(var(--light-rgb) / var(--a-04));
     backdrop-filter: blur(var(--blur-xl));
     -webkit-backdrop-filter: blur(var(--blur-xl));
     border-right: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -111,7 +111,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgb(var(--bg-base-rgb) / 0.5);
+  background: rgb(var(--light-rgb) / var(--a-04));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-right: 1px solid rgb(var(--light-rgb) / var(--a-03));
