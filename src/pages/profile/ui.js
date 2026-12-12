@@ -42,6 +42,7 @@ import {
 export function initProfileUI() {
   _bindModalTriggers();
   _bindAuthorRegistryUI();
+  _bindAchievementsModal();
   _bindTabSwitching();
   _buildGenreSelector();
   _bindAvatarPreview();
@@ -697,19 +698,78 @@ function _buildContinueReadingCard(tale) {
   `;
 }
 
+export function openAchievementsModal() {
+  const modal = document.getElementById('achievements-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('btn-close-achievements')?.focus();
+}
+
+export function closeAchievementsModal() {
+  const modal = document.getElementById('achievements-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  document.body.style.overflow = '';
+  document.getElementById('btn-open-achievements')?.focus();
+}
+
+function _bindAchievementsModal() {
+  const modal = document.getElementById('achievements-modal');
+  if (!modal) return;
+
+  document
+    .getElementById('btn-open-achievements')
+    ?.addEventListener('click', openAchievementsModal);
+  document
+    .getElementById('btn-close-achievements')
+    ?.addEventListener('click', closeAchievementsModal);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeAchievementsModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAchievementsModal();
+  });
+
+  // Focus trap, same shape as the edit modal's in layout.js.
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const focusables = Array.from(modal.querySelectorAll('button, [href]')).filter(
+      (el) => !el.disabled && el.offsetParent !== null
+    );
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      last.focus();
+      e.preventDefault();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      first.focus();
+      e.preventDefault();
+    }
+  });
+}
+
 /* ─────────────────────────────────────────────
    Achievements Section
    ───────────────────────────────────────────── */
 
 /**
- * Renders user achievements into #achievements-grid and updates the unlocked count shield.
+ * Renders achievements: earned ones into #achievements-grid on the page, and
+ * the whole registry into #achievements-modal-grid behind the popup. Updates
+ * the unlocked count shield either way.
  *
  * @param {Object} [context={}]
  */
 export function renderAchievements(context = {}) {
-  const grid = document.getElementById('achievements-grid');
+  const earnedGrid = document.getElementById('achievements-grid');
+  const allGrid = document.getElementById('achievements-modal-grid');
   const countEl = document.getElementById('achievements-unlocked-count');
-  if (!grid) return;
+  if (!earnedGrid && !allGrid) return;
 
   const words = context.totalWordsWritten ?? profileState.totalWordsWritten ?? 0;
   const readers = context.totalReaders ?? profileState.totalReaders ?? 0;
@@ -718,9 +778,7 @@ export function renderAchievements(context = {}) {
   const continueCount =
     context.continueReadingCount ?? (context.continueReading ? context.continueReading.length : 0);
 
-  let unlockedCount = 0;
-
-  const cardsHtml = ACHIEVEMENT_REGISTRY.map((def) => {
+  const entries = ACHIEVEMENT_REGISTRY.map((def) => {
     let isUnlocked = false;
     let progress = 0;
     let progressLabel = '';
@@ -792,9 +850,13 @@ export function renderAchievements(context = {}) {
         progressLabel = 'In Progress';
     }
 
-    if (isUnlocked) unlockedCount++;
+    return { def, isUnlocked, progress, progressLabel };
+  });
 
-    return `
+  const unlockedCount = entries.filter((e) => e.isUnlocked).length;
+  const earned = entries.filter((e) => e.isUnlocked);
+
+  const cardHtml = ({ def, isUnlocked, progress, progressLabel }) => `
       <div
         class="achievement-card ${isUnlocked ? 'achievement-card--unlocked' : 'achievement-card--locked'} p-3.5 sm:p-4 flex flex-col justify-between"
         data-tier="${def.tier}"
@@ -832,11 +894,19 @@ export function renderAchievements(context = {}) {
         </div>
       </div>
     `;
-  }).join('');
 
-  grid.innerHTML = cardsHtml;
+  if (earnedGrid) {
+    earnedGrid.innerHTML = earned.map(cardHtml).join('');
+    document.getElementById('achievements-empty')?.toggleAttribute('hidden', earned.length > 0);
+    initIcons(earnedGrid);
+  }
+
+  if (allGrid) {
+    allGrid.innerHTML = entries.map(cardHtml).join('');
+    initIcons(allGrid);
+  }
+
   if (countEl) countEl.textContent = String(unlockedCount);
-  initIcons(grid);
 }
 
 /* ─────────────────────────────────────────────
