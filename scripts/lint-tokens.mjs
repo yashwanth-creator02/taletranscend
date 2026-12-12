@@ -297,13 +297,21 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
 
     const css = readFileSync(file, 'utf8');
     for (const block of blocks(blankComments(css))) {
-      if (block.chain.some((p) => p.startsWith('@keyframes'))) continue;
+      if (block.chain.some((p) => /^@-?\w*-?keyframes/.test(p))) continue;
 
       const contexts = branches(block.chain);
       if (contexts.length === 0) continue;
       const ownKey = (context) => [...EXEMPT.keys()].find((key) => context.includes(key));
+      // The floor is the element itself, not an ancestor: 'body .card' is a card.
+      const target = (context) =>
+        context
+          .split(/[\s>+~]+/)
+          .filter(Boolean)
+          .pop() || '';
       const exemptOf = (context) =>
-        FLOOR.test(context) || /data-app-theme='(?:light|dark)'/.test(context) || ownKey(context);
+        FLOOR.test(target(context)) ||
+        /data-app-theme='(?:light|dark)'/.test(context) ||
+        ownKey(context);
 
       for (const decl of declarations(block.body)) {
         if (!/^background(?:-color|-image)?$/.test(decl.prop)) continue;

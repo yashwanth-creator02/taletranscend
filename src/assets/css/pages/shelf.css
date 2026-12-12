@@ -68,13 +68,6 @@ body.page-shelf #mobile-dock-container {
   z-index: 50;
 }
 
-.shelf-card .options-menu {
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgb(var(--light-rgb) / var(--a-04));
-  box-shadow: 0 16px 40px rgb(var(--dark-rgb) / 0.8);
-}
-
 [data-app-theme='light'] .shelf-card {
   background: var(--bg-elevated);
   border-color: var(--border);
