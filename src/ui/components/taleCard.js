@@ -385,11 +385,6 @@ function _createTaleCard(tale, progressPercent, readTimeMap = {}, bookmarkMap = 
 
         <!-- Middle: Fragment Tag, Title, and Description -->
         <div class="tale-card__body flex-1 flex flex-col justify-start">
-          <div class="tale-card__kicker flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
-            <span class="h-px w-3 sm:w-4 bg-accent-active"></span>
-            <span class="text-[11px] sm:text-[11px] font-bold text-muted uppercase tracking-widest">Scroll #${id.slice(-4)}</span>
-          </div>
-
           <h3 class="tale-card__title mb-1 sm:mb-1.5 line-clamp-1 text-xs sm:text-base font-bold font-cinzel text-ink group-hover:text-accent transition-colors">
             ${safeTitle}
           </h3>
