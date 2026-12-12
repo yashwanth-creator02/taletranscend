@@ -623,15 +623,13 @@ html[data-profile-layout='one'] .resize-handle {
     box-shadow var(--transition-normal);
 }
 
-/* Minimum size for the user identity card (the one holding the avatar cluster).
+/* Minimum width for the user identity card (the one holding the avatar cluster),
+   so the name, pronouns, bio and metadata stay readable. No min-height: the card
+   ends where its content ends, which is what keeps it free of dead space.
    Scoped to tablet and up: on phones the card collapses into a compact banner. */
 @media (min-width: 768px) {
   .identity-card:has(.avatar-container) {
     min-width: calc(var(--space-10) + var(--space-8) + var(--space-6));
-    min-height: calc(
-      var(--space-10) + var(--space-10) + var(--space-10) + var(--space-9) + var(--space-8) +
-        var(--space-7) + var(--space-6)
-    );
   }
 }
 
