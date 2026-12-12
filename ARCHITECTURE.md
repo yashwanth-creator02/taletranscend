@@ -149,6 +149,33 @@ outside the lint.
 Read `docs/DESIGN_AUDIT.md` (and its §13.1 remediation log) before adding a
 new page stylesheet.
 
+### Surfaces are panes
+
+In the transcendental theme no surface is a slab: every panel, card, bar and
+popover is a tint over the atmosphere with a 1px border, and the field shows
+through it. Three rules keep that true:
+
+1. **Fill from a surface token.** `--bg-elevated` (6% white) and `--bg-overlay`
+   (8% white) are tints in transcendental, not paints. `--surface-1..4` add
+   steps for quieter panes. `--bg-base` is the only opaque fill, and only as a
+   page floor.
+2. **A floating surface blurs.** Anything over live content — command panel,
+   popover, dropdown, modal, toast, sort panel — carries
+   `backdrop-filter: blur(var(--blur-xl))` with its `-webkit-` twin. A pane
+   inside an already-blurred pane does not add a second blur; it uses a denser
+   tint instead, because nested blurs re-sample the backdrop twice.
+3. **Prose gets a well.** Long-form text (today only the manuscript editor's
+   textarea) sits on `rgb(var(--bg-base-rgb) / 0.72)` with an inset hairline and
+   no blur, so the words are never competing with the stars behind them.
+
+`npm run lint:tokens` enforces rules 1 and the token half of 3: an opaque
+surface fill, or a transcendental surface token aliased back to a grey
+primitive, fails the build (`scripts/lint-tokens.mjs`, the "Surface opacity"
+block). The dark and light themes keep their opaque surfaces deliberately and
+are excluded by selector; the reader and login pages own their own palettes and
+are excluded by file. Image scrims — card image wraps, hero gradients, pills
+over thumbnails — are not panes and stay dark.
+
 Tailwind scans `src/**` explicitly via `@source '../../**/*.{js,ts,html}';` in
 `base.css`. Do not remove it: `vite.config.js` sets `root` to `src/views`, and
 without the directive every utility class written in `src/pages/**`,

@@ -544,6 +544,50 @@ page already loads that stylesheet. Same outcome - one implementation, no page
 copies - without adding a component file import that has nothing component-like
 in it.
 
+### 13.6 Transcendental surfaces are panes (2026-12-12)
+
+The transcendental theme is now glass end to end: a faint tint, a defined edge,
+and the atmosphere visible through it. Two token values did the bulk of it,
+because the app was already translucent almost everywhere and only a handful of
+near-opaque raw compositions plus two opaque aliases were holding the look
+back:
+
+| Change                                                                                          | Effect                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--bg-elevated` `var(--grey-900)` -> `rgb(var(--light-rgb) / 0.06)`                             | every surface on the lifted layer becomes a tint instead of paint                                                                                                                                                                                                                    |
+| `--bg-overlay` `var(--grey-850)` -> `rgb(var(--light-rgb) / 0.08)`                              | command panel, modals, dropdowns, popovers follow                                                                                                                                                                                                                                    |
+| 13 near-opaque raw fills (0.85-1.0) lowered to 0.45-0.65, blur added where the pane had none    | nav `.dropdown` 0.96 -> 0.45, `#sidebar .sidebar-inner` 1.0 -> 0.55, `.toast-card` 0.94 -> 0.5, `.settings-top-bar` / `.settings-sidebar` 0.95-0.96 -> 0.5, `#sort-panel` 0.98 -> 0.6, `.floating-bar__inner`, `.mobile-dock`, `.scroll-to-top`, `.relic-inspector`, `.options-menu` |
+| `.manuscript-textarea` `transparent` -> `rgb(var(--bg-base-rgb) / 0.72)` plus an inset hairline | the one long-form prose surface outside the reader gets a well, so text never sits on drifting stars                                                                                                                                                                                 |
+| `.editor-layout` floor -> `rgb(var(--bg-base-rgb) / 0.55)`                                      | the writing page stops being the last opaque slab                                                                                                                                                                                                                                    |
+| transcendental glows stepped `a-04/a-03/a-02` -> `a-05/a-04/a-03`, `.ambient-orb` 0.15 -> 0.18  | the field is present enough to be seen _through_ a pane, which was the whole point                                                                                                                                                                                                   |
+
+**Not converted, on purpose.** Scrims whose entire job is darkening an image
+behind text stay dark: `.card-image-wrap`, the tale hero gradients, the
+reliquary pill over a relic thumbnail, `.app-theme-card__indicator`. They are
+not panes; lightening them would trade the image's legibility for an effect
+nobody sees. `--bg-base` also stays opaque: it is the page floor and the field's
+own last layer.
+
+**A pre-existing bug this exposed.** `.manuscript-title::placeholder` was
+`rgb(var(--text-secondary-rgb) / 0.10)` and the textarea's
+`rgb(var(--text-secondary-rgb) / 0.15)` - effectively invisible, and worse once
+a well sat behind them. Both now use `var(--text-muted)`, the value every other
+input in the app uses.
+
+**The guard.** `scripts/lint-tokens.mjs` gained two rules: an opaque surface
+fill is a violation outside the page floor, the reader/login worlds, the dev
+badge and the skip link; and the transcendental `--bg-elevated`,
+`--bg-overlay` and `--surface-1..4` must not alias a grey primitive again. The
+second rule is what makes "revert one token" impossible to do quietly.
+
+**Measured.** `npm run audit:contrast` on all three themes: 0 failures
+(transcendental 635 nodes checked, light and dark unchanged). Rendered checks
+at 1112px: `#sidebar .sidebar-inner` `rgba(3,3,5,0.5)` + `blur(16px)`,
+`.command-panel` tint + blur, `.identity-card` transparent + `blur(20px)
+saturate(1.6)`, `.settings-card` `rgba(255,255,255,0.06)`, `.manuscript-textarea`
+`rgba(3,3,5,0.72)`, zero horizontal overflow on library, settings, profile,
+shelf and contribution. `npx vitest run`: 1063 passed, 2 skipped.
+
 ## 14. What not to change
 
 Recorded so a later cleanup does not undo good work:
