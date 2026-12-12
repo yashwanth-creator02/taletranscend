@@ -350,7 +350,7 @@
 }
 
 .input-mythic::placeholder {
-  color: var(--text-disabled);
+  color: var(--text-muted);
 }
 
 .input-mythic:hover:not(:disabled) {
@@ -799,7 +799,6 @@
   max-width: 100%;
   border-radius: var(--radius-xl);
   border: 1px solid rgb(var(--light-rgb) / var(--a-10));
-  background: rgb(var(--bg-overlay-rgb) / 0.94);
   backdrop-filter: blur(var(--blur-xl));
   -webkit-backdrop-filter: blur(var(--blur-xl));
   box-shadow:
@@ -1041,7 +1040,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-2xl, 1rem);
-  background: rgb(var(--bg-overlay-rgb) / 0.88);
+  background: rgb(var(--bg-overlay-rgb) / 0.55);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-strong);
@@ -1084,7 +1083,7 @@
 .scroll-to-top:hover {
   transform: translateY(-2px) scale(1.04);
   color: var(--accent);
-  background: rgb(var(--bg-overlay-rgb) / 0.95);
+  background: rgb(var(--bg-overlay-rgb) / 0.65);
   border-color: var(--accent);
   box-shadow:
     var(--shadow-lg),

@@ -5,9 +5,25 @@
 
 import { initIcons } from '@ui/icons.js';
 
+/* Layout mode. Mirrors the pre-paint formula in src/views/profile.html; keep
+   both in sync. A media query cannot decide this: the user can widen the side
+   panels until the centre column no longer fits, and a media query never sees
+   the panel widths. */
+const THREE_MIN_CENTER = 320;
+const MD_BREAKPOINT = 768;
+const LG_BREAKPOINT = 1200;
+const HANDLE_TOTAL = 8;
+
+export function resolveLayoutMode(viewport, left, right) {
+  if (viewport < MD_BREAKPOINT) return 'one';
+  if (viewport >= LG_BREAKPOINT && viewport - left - right - HANDLE_TOTAL >= THREE_MIN_CENTER) {
+    return 'three';
+  }
+  return 'two';
+}
+
 export function initProfileLayout() {
   initIcons();
-  /* ── LocalStorage Panel Widths ── */
   const LEFT_MIN = 280;
   const LEFT_MAX = 520;
   const RIGHT_MIN = 280;
@@ -18,17 +34,32 @@ export function initProfileLayout() {
   const savedLeft = localStorage.getItem('profile_left_width');
   const savedRight = localStorage.getItem('profile_right_width');
 
-  document.documentElement.style.setProperty(
-    '--left-panel-width',
-    (savedLeft ? Math.max(LEFT_MIN, Math.min(LEFT_MAX, parseInt(savedLeft, 10))) : LEFT_DEFAULT) +
-      'px'
-  );
-  document.documentElement.style.setProperty(
-    '--right-panel-width',
-    (savedRight
-      ? Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, parseInt(savedRight, 10)))
-      : RIGHT_DEFAULT) + 'px'
-  );
+  let leftWidth = savedLeft
+    ? Math.max(LEFT_MIN, Math.min(LEFT_MAX, parseInt(savedLeft, 10)))
+    : LEFT_DEFAULT;
+  let rightWidth = savedRight
+    ? Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, parseInt(savedRight, 10)))
+    : RIGHT_DEFAULT;
+
+  document.documentElement.style.setProperty('--left-panel-width', leftWidth + 'px');
+  document.documentElement.style.setProperty('--right-panel-width', rightWidth + 'px');
+
+  function applyLayoutMode() {
+    document.documentElement.setAttribute(
+      'data-profile-layout',
+      resolveLayoutMode(window.innerWidth, leftWidth, rightWidth)
+    );
+  }
+  applyLayoutMode();
+  window.addEventListener('resize', applyLayoutMode);
+
+  /* A drag may not push the centre below the three-mode floor; otherwise the
+     mode would flip to two and hide the very handles being dragged. */
+  function dragMax(side) {
+    const other = side === 'left' ? rightWidth : leftWidth;
+    const room = window.innerWidth - other - HANDLE_TOTAL - THREE_MIN_CENTER;
+    return Math.min(side === 'left' ? LEFT_MAX : RIGHT_MAX, room);
+  }
 
   /* ── Resize Handles ── */
   const handles = document.querySelectorAll('.resize-handle');
@@ -63,7 +94,6 @@ export function initProfileLayout() {
     const delta = clientX - startX;
     const prop = activeHandle === 'left' ? '--left-panel-width' : '--right-panel-width';
     const min = activeHandle === 'left' ? LEFT_MIN : RIGHT_MIN;
-    const max = activeHandle === 'left' ? LEFT_MAX : RIGHT_MAX;
 
     let newWidth;
     if (activeHandle === 'left') {
@@ -72,7 +102,9 @@ export function initProfileLayout() {
       newWidth = startWidth - delta;
     }
 
-    newWidth = Math.max(min, Math.min(max, newWidth));
+    newWidth = Math.max(min, Math.min(dragMax(activeHandle), newWidth));
+    if (activeHandle === 'left') leftWidth = newWidth;
+    else rightWidth = newWidth;
     document.documentElement.style.setProperty(prop, newWidth + 'px');
   }
 
@@ -119,9 +151,10 @@ export function initProfileLayout() {
       }
 
       const min = side === 'left' ? LEFT_MIN : RIGHT_MIN;
-      const max = side === 'left' ? LEFT_MAX : RIGHT_MAX;
-      newWidth = Math.max(min, Math.min(max, newWidth));
+      newWidth = Math.max(min, Math.min(dragMax(side), newWidth));
 
+      if (side === 'left') leftWidth = newWidth;
+      else rightWidth = newWidth;
       document.documentElement.style.setProperty(prop, newWidth + 'px');
       localStorage.setItem('profile_' + side + '_width', newWidth);
       e.preventDefault();

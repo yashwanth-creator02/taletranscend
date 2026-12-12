@@ -563,8 +563,7 @@
     padding: var(--space-2);
   }
 
-  #cards-grid .tale-card__progress .card-progress-meta,
-  #cards-grid .tale-card__kicker {
+  #cards-grid .tale-card__progress .card-progress-meta {
     display: none;
   }
 

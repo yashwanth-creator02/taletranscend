@@ -69,6 +69,8 @@ One-line duty for every file tracked by git in this repository, grouped by area 
 - `docs/reports/2026-11-03-website-design-review.md` — Design and UX review of all 11 routes through the TypeUI (type scale, hierarchy, spacing, WCAG) and Hallmark (composition, repetition, casing, identity) lenses; source of the phase list in `docs/DESIGN_AUDIT.md`.
 - `docs/reports/2026-11-04-residual-fixes.md` — Follow-up to the 2026-11-03 review covering the items it left open, on the `feat/cover-resize-cls` branch: what was fixed, what was deferred, and why.
 - `docs/superpowers/plans/2026-12-09-design-audit-remediation.md` — Executable plan for the five remediation phases still open in `docs/DESIGN_AUDIT.md` - dead nav stylesheet, populated-state contrast, heading scale, ambient/card duplication, token sprawl, font sprawl - with per-task files, steps and verification.
+- `docs/superpowers/specs/2026-12-12-transcendental-glass-surfaces-design.md` - Design for the glass theme: translucent transcendental fills, pane vocabulary, the reading well, the contrast floor, and the lint guard that keeps a slab from returning.
+- `docs/superpowers/plans/2026-12-12-transcendental-glass-surfaces.md` - Executable plan for that design, task by task, with the commands and expected output for each verification step.
 
 ## Application Views (`src/views`)
 
@@ -179,7 +181,8 @@ Each directory under `src/pages/` holds the JavaScript for one HTML shell in `sr
 
 - `src/pages/profile/ai-name.js` — Calls Gemini to suggest a mythic storyteller name from the user bio.
 - `src/pages/profile/index.js` — Barrel re-exporting profile sync, ui, profileState, and GENRE_OPTIONS.
-- `src/pages/profile/layout.js` — Profile layout: resizable panel widths, modal focus trap/Escape/backdrop, tab triggers, genre chips, goal bar.
+- `src/pages/profile/layout.js` — Profile layout modes (`resolveLayoutMode`), resizable panel widths with drag clamp to the three-mode floor, modal focus trap/Escape/backdrop, tab triggers, genre chips, goal bar.
+- `src/pages/profile/__tests__/layout-mode.test.js` — Vitest tests for `resolveLayoutMode` — one/two/three column selection at breakpoints and when widened panels starve the centre column.
 - `src/pages/profile/profile.js` — Profile page entry: auth, profile sync, continue reading, contributions, drafts, account deletion, sign-out, and back-pill navigation (`handleProfileBack` / `initProfileBackButton`).
 - `src/pages/profile/state.js` — `profileState` singleton and the GENRE_OPTIONS list used by the profile form.
 - `src/pages/profile/sync.js` — Firestore profile listener, profile save with validation, author registry save, computed stats.

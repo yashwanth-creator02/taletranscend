@@ -107,7 +107,7 @@ export const ACHIEVEMENT_REGISTRY = [
     id: 'hundred_thousand_words',
     title: 'Epic Chronicler',
     description: 'Write 100,000 words',
-    icon: 'pencil',
+    icon: 'edit-3',
     tier: 'platinum',
   },
   // Social achievements
@@ -122,7 +122,7 @@ export const ACHIEVEMENT_REGISTRY = [
     id: 'first_follower',
     title: 'Rising Voice',
     description: 'Gain your first follower',
-    icon: 'users',
+    icon: 'users-2',
     tier: 'bronze',
   },
   {

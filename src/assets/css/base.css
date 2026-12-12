@@ -211,7 +211,7 @@ select:focus-visible {
   left: var(--space-2);
   z-index: var(--z-tooltip);
   padding: var(--space-3) var(--space-5);
-  background: var(--bg-overlay);
+  background: rgb(var(--bg-base-rgb) / 0.92);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -429,45 +429,120 @@ select:focus-visible {
 }
 
 /* ── Atmosphere ────────────────────────────────────────────────────────── */
-/* Used on every page except the reader, which has its own inside
-   .reader-surface so reader themes can restyle it. */
+/* One field for the whole app. The reader (which restyles inside
+   .reader-surface so reader themes own their palette) and login (its own
+   vignette) are the only pages that opt out. Pages must not re-declare
+   .atmosphere-base or .particle-field; a page that genuinely needs a
+   different field adds .atmosphere-base--<page>, as login does. */
 
-/* The ambient field. Geometry lives here; a page that wants a different
-   field adds .atmosphere-base--<page> with only the properties it changes,
-   so no page re-declares this selector and wins by load order. */
+/* Three nebula glows over the ground: indigo top-left, violet bottom-right,
+   amber centre. */
 .atmosphere-base {
   position: fixed;
   inset: 0;
-  z-index: var(--z-below);
+  z-index: -3;
+  contain: paint;
+  overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -20%, var(--glow-indigo) 0%, transparent 55%),
-    radial-gradient(ellipse 60% 40% at 80% 100%, var(--glow-violet) 0%, transparent 40%);
+    radial-gradient(
+      ellipse 70% 50% at 15% 15%,
+      rgb(var(--accent-rgb) / var(--a-05)) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 85% 85%,
+      rgb(var(--accent-2-rgb) / var(--a-04)) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 50% 50%,
+      rgb(var(--rune-rgb) / var(--a-03)) 0%,
+      transparent 55%
+    ),
+    var(--bg-base);
 }
 
+/* Star dust: two 2px dots whose box-shadows paint the rest, drifting on
+   separate cycles so the field never visibly repeats. */
 .particle-field {
   position: fixed;
   inset: 0;
-  z-index: var(--z-below);
+  z-index: -2;
+  contain: paint;
+  overflow: hidden;
   pointer-events: none;
-  background-image:
-    radial-gradient(1px 1px at 20% 30%, rgb(var(--light-rgb) / var(--a-02)) 0%, transparent 100%),
-    radial-gradient(1px 1px at 60% 20%, rgb(var(--accent-rgb) / var(--a-04)) 0%, transparent 100%),
-    radial-gradient(1px 1px at 80% 60%, rgb(var(--accent-2-rgb) / var(--a-04)) 0%, transparent 100%);
-  animation: bg-drift 50s linear infinite;
-  /* Promoted to its own layer: without this the 50s transform repaints the
-     entire page beneath it on every frame. */
-  will-change: transform;
 }
 
-@keyframes bg-drift {
+.particle-field::before,
+.particle-field::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: rgb(var(--light-rgb) / var(--a-08));
+  border-radius: 50%;
+  box-shadow:
+    8vw 15vh 0 rgb(var(--light-rgb) / var(--a-07)),
+    25vw 35vh 0 rgb(var(--light-rgb) / var(--a-06)),
+    45vw 8vh 0 rgb(var(--light-rgb) / var(--a-07)),
+    65vw 55vh 0 rgb(var(--light-rgb) / var(--a-05)),
+    85vw 25vh 0 rgb(var(--light-rgb) / var(--a-07)),
+    12vw 75vh 0 rgb(var(--light-rgb) / var(--a-06)),
+    38vw 88vh 0 rgb(var(--light-rgb) / var(--a-05)),
+    58vw 18vh 0 rgb(var(--light-rgb) / var(--a-07)),
+    78vw 65vh 0 rgb(var(--light-rgb) / var(--a-06)),
+    92vw 45vh 0 rgb(var(--light-rgb) / var(--a-05)),
+    5vw 55vh 0 rgb(var(--light-rgb) / var(--a-05)),
+    35vw 5vh 0 rgb(var(--light-rgb) / var(--a-07)),
+    55vw 95vh 0 rgb(var(--light-rgb) / var(--a-04)),
+    75vw 40vh 0 rgb(var(--light-rgb) / var(--a-07));
+  animation: particle-drift 24s ease-in-out infinite;
+}
+
+.particle-field::after {
+  animation-delay: -12s;
+  animation-duration: 30s;
+  opacity: 0.5;
+  transform: scale(0.7);
+}
+
+@keyframes particle-drift {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) translateX(0);
+  }
+  25% {
+    transform: translateY(-20px) translateX(10px);
   }
   50% {
-    transform: translateY(-20px);
+    transform: translateY(10px) translateX(-15px);
   }
+  75% {
+    transform: translateY(-15px) translateX(15px);
+  }
+}
+
+/* The light theme reads as parchment, so the field is held back rather than
+   repainted. */
+[data-app-theme='light'] .atmosphere-base {
+  opacity: 0.32;
+}
+
+[data-app-theme='light'] .particle-field {
+  opacity: 0.35;
+}
+
+/* Soft blurred blob a page can place inside its atmosphere wrapper; size,
+   position and colour come from utilities at the call site. */
+.ambient-orb {
+  position: absolute;
+  border-radius: var(--radius-full);
+  filter: blur(80px);
+  opacity: 0.18;
+  pointer-events: none;
+  contain: paint;
+  z-index: -1;
 }
 
 /* ── Interaction utilities ─────────────────────────────────────────────── */
@@ -653,7 +728,7 @@ select:focus-visible {
   max-width: 240px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xl);
-  background: rgb(var(--dark-rgb) / 0.95);
+  background: rgb(var(--dark-rgb) / 0.65);
   border: 1px solid rgb(var(--light-rgb) / var(--a-10));
   box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.5);
   backdrop-filter: blur(var(--blur-sm, 8px));

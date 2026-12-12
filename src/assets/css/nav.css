@@ -410,7 +410,7 @@
   top: calc(100% + 14px);
   right: 0;
   width: 280px;
-  background: rgb(var(--bg-overlay-rgb) / 0.96);
+  background: rgb(var(--bg-overlay-rgb) / 0.45);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-06));
@@ -689,7 +689,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   align-items: stretch;
   justify-content: space-between;
   gap: var(--space-0-5);
-  background: rgb(var(--bg-overlay-rgb) / 0.92);
+  background: rgb(var(--bg-overlay-rgb) / 0.5);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -1648,6 +1648,23 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 [data-app-theme='transcendental'] .app-nav {
   background: var(--nav-bg);
   border-bottom: 1px solid var(--nav-border);
+  /* The bar floats over bright cover art. Capping the backdrop keeps the tint
+     a pane; lifting the link colour keeps 11px text at AA over the worst cover
+     the grid can put underneath (measured 4.7:1 against a white image). */
+  backdrop-filter: blur(var(--nav-blur)) brightness(0.25);
+  -webkit-backdrop-filter: blur(var(--nav-blur)) brightness(0.25);
+}
+
+[data-app-theme='transcendental'] .app-nav .nav-link,
+[data-app-theme='transcendental'] .app-nav .nav-icon-btn {
+  color: var(--text-primary);
+}
+
+[data-app-theme='transcendental'] .dropdown,
+[data-app-theme='transcendental'] .nav-notifications-popover,
+[data-app-theme='transcendental'] .command-panel {
+  backdrop-filter: blur(40px) brightness(0.35);
+  -webkit-backdrop-filter: blur(40px) brightness(0.35);
 }
 
 [data-app-theme='transcendental'] .app-nav.is-scrolled {

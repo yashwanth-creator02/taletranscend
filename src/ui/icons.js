@@ -174,6 +174,7 @@ async function _loadIcons() {
     Star: L.Star,
     Crown: L.Crown,
     Award: L.Award,
+    Trophy: L.Trophy,
     // Theme & Appearance
     Moon: L.Moon,
     Sun: L.Sun,

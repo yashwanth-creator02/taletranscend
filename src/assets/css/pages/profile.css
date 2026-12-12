@@ -26,108 +26,6 @@ body {
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
- Atmosphere & Particle Layer (GPU-friendly, zero-overflow)
- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-.atmosphere-base--profile {
-  z-index: -3;
-  contain: paint;
-  overflow: hidden;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 70% 50% at 15% 15%,
-      rgb(var(--accent-rgb) / var(--a-04)) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 70% 50% at 85% 85%,
-      rgb(var(--accent-2-rgb) / var(--a-03)) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 60% 40% at 50% 50%,
-      rgb(var(--rune-rgb) / var(--a-02)) 0%,
-      transparent 55%
-    ),
-    var(--bg-base);
-}
-
-.particle-field {
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  contain: paint;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.particle-field::before,
-.particle-field::after {
-  content: '';
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  background: rgb(var(--light-rgb) / var(--a-08));
-  border-radius: 50%;
-  box-shadow:
-    8vw 15vh 0 rgb(var(--light-rgb) / var(--a-07)),
-    25vw 35vh 0 rgb(var(--light-rgb) / var(--a-06)),
-    45vw 8vh 0 rgb(var(--light-rgb) / var(--a-07)),
-    65vw 55vh 0 rgb(var(--light-rgb) / var(--a-05)),
-    85vw 25vh 0 rgb(var(--light-rgb) / var(--a-07)),
-    12vw 75vh 0 rgb(var(--light-rgb) / var(--a-06)),
-    38vw 88vh 0 rgb(var(--light-rgb) / var(--a-05)),
-    58vw 18vh 0 rgb(var(--light-rgb) / var(--a-07)),
-    78vw 65vh 0 rgb(var(--light-rgb) / var(--a-06)),
-    92vw 45vh 0 rgb(var(--light-rgb) / var(--a-05)),
-    5vw 55vh 0 rgb(var(--light-rgb) / var(--a-05)),
-    35vw 5vh 0 rgb(var(--light-rgb) / var(--a-07)),
-    55vw 95vh 0 rgb(var(--light-rgb) / var(--a-04)),
-    75vw 40vh 0 rgb(var(--light-rgb) / var(--a-07));
-  animation: particleFloat 24s ease-in-out infinite;
-}
-
-.particle-field::after {
-  animation-delay: -12s;
-  animation-duration: 30s;
-  opacity: 0.5;
-  transform: scale(0.7);
-}
-
-@keyframes particleFloat {
-  0%,
-  100% {
-    transform: translateY(0) translateX(0);
-  }
-  25% {
-    transform: translateY(-20px) translateX(10px);
-  }
-  50% {
-    transform: translateY(10px) translateX(-15px);
-  }
-  75% {
-    transform: translateY(-15px) translateX(15px);
-  }
-}
-
-.ambient-orb {
-  position: absolute;
-  border-radius: var(--radius-full);
-  filter: blur(80px);
-  opacity: 0.15;
-  pointer-events: none;
-  contain: paint;
-  z-index: -1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .particle-field::before,
-  .particle-field::after {
-    animation: none;
-  }
-}
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  Layout Grid Architecture (Desktop, Tablet, Mobile)
  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .profile-main-layout {
@@ -136,97 +34,102 @@ body {
   width: 100%;
 }
 
-/* â”€â”€ Desktop (>= 1200px): Fluid 3-Column Workspace â”€â”€ */
-@media (min-width: 1200px) {
-  .profile-main-layout {
-    display: grid;
-    grid-template-columns: var(--left-panel-width, 430px) 4px minmax(0, 1fr) 4px var(
-        --right-panel-width,
-        340px
-      );
-    height: 100vh;
-    overflow: hidden;
-  }
+/* Layout modes. JS (src/pages/profile/layout.js) derives the mode from the
+   real column widths and the viewport, because the user can widen the two
+   side panels until the centre column no longer fits the chrome. The head
+   script in profile.html mirrors the same formula for the first paint.
+   three: fixed left + fluid centre + fixed right, each column own scrollbar.
+   two:   fixed left pillar (viewport sticky) + fluid content, page scrolls.
+   one:   single-column stream (mobile media query at the bottom of this file).
+   The min-width: 1200px gate that used to own this is gone on purpose: two
+   mode must be able to engage above 1200px, otherwise widening a side panel
+   squeezes the centre column and its metric cards overflow. */
 
-  .pillar-left,
-  #column-chronicles,
-  #column-insights {
-    height: 100%;
-    overflow-y: auto;
-  }
-
-  body {
-    overflow: hidden;
-    height: 100vh;
-  }
-
-  .insights-metric-grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
+/* ── THREE (desktop) ── */
+html[data-profile-layout='three'] .profile-main-layout {
+  display: grid;
+  grid-template-columns: var(--left-panel-width, 430px) 4px minmax(0, 1fr) 4px var(
+      --right-panel-width,
+      340px
+    );
+  height: 100vh;
+  overflow: hidden;
 }
 
-/* â”€â”€ Tablet (768px - 1199px): 2-Column Responsive Workspace â”€â”€ */
-@media (min-width: 768px) and (max-width: 1199px) {
-  .profile-main-layout {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: var(--space-5);
-    padding: var(--space-5);
-    height: auto;
-    min-height: 100vh;
-    overflow-y: auto;
-  }
+html[data-profile-layout='three'] .pillar-left,
+html[data-profile-layout='three'] #column-chronicles,
+html[data-profile-layout='three'] #column-insights {
+  height: 100%;
+  overflow-y: auto;
+}
 
-  .pillar-left {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: var(--space-5);
-    align-self: start;
-    height: fit-content;
-    max-height: calc(100vh - var(--space-8));
-    overflow-y: auto;
-  }
+html[data-profile-layout='three'] body {
+  overflow: hidden;
+  height: 100vh;
+}
 
-  #column-chronicles {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-    overflow: visible;
-  }
+html[data-profile-layout='three'] .insights-metric-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 
-  #column-insights {
-    grid-column: 2;
-    grid-row: 2;
-    height: auto;
-    overflow: visible;
-    border-top: 1px solid rgb(var(--light-rgb) / var(--a-04));
-    padding-top: var(--space-6);
-  }
+/* ── TWO (tablet / desktop-until-it-fits) ── */
+html[data-profile-layout='two'] .profile-main-layout {
+  display: grid;
+  /* The saved panel width is respected here, capped so the content column
+     keeps room. Drag-resizing is clamped by layout.js so three mode can only
+     be lost on a viewport change, never by a drag that leaves no handles. */
+  grid-template-columns: min(var(--left-panel-width, 430px), 380px) minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-5);
+  height: auto;
+  min-height: 100vh;
+}
 
-  .insights-metric-grid {
-    display: grid;
-    /* Four 1fr tracks forced the metric cards past the narrow tablet column.
-       Auto-fit keeps 2x2 at 768px and expands to 4-up once there is room. */
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    gap: var(--space-4);
-  }
+html[data-profile-layout='two'] .pillar-left {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: var(--space-5);
+  align-self: start;
+  height: fit-content;
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+}
 
-  .insights-metric-grid > * {
-    min-width: 0;
-  }
+html[data-profile-layout='two'] #column-chronicles {
+  grid-column: 2;
+  grid-row: 1;
+  height: auto;
+  overflow: visible;
+}
 
-  .resize-handle {
-    display: none !important;
-  }
+html[data-profile-layout='two'] #column-insights {
+  grid-column: 2;
+  grid-row: 2;
+  height: auto;
+  overflow: visible;
+  border-top: 1px solid rgb(var(--light-rgb) / var(--a-04));
+  padding-top: var(--space-6);
+}
 
-  body {
-    overflow-x: hidden;
-    overflow-y: auto;
-    height: auto;
-  }
+html[data-profile-layout='two'] .insights-metric-grid {
+  display: grid;
+  /* Four 1fr tracks forced the metric cards past the narrow tablet column.
+     Auto-fit keeps 2x2 at the narrowest and expands to 4-up once there is room. */
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-4);
+}
+
+html[data-profile-layout='two'] .insights-metric-grid > * {
+  min-width: 0;
+}
+
+html[data-profile-layout='two'] body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: auto;
 }
 
 /* Long display names are flex items; without a constrained parent they keep
@@ -496,6 +399,12 @@ body {
   display: none;
 }
 
+/* Resizing only exists while all three columns are on stage. */
+html[data-profile-layout='two'] .resize-handle,
+html[data-profile-layout='one'] .resize-handle {
+  display: none !important;
+}
+
 @media (min-width: 1200px) {
   .resize-handle {
     display: flex;
@@ -610,6 +519,16 @@ body {
     transform var(--transition-normal),
     border-color var(--transition-normal),
     box-shadow var(--transition-normal);
+}
+
+/* Minimum width for the user identity card (the one holding the avatar cluster),
+   so the name, pronouns, bio and metadata stay readable. No min-height: the card
+   ends where its content ends, which is what keeps it free of dead space.
+   Scoped to tablet and up: on phones the card collapses into a compact banner. */
+@media (min-width: 768px) {
+  .identity-card:has(.avatar-container) {
+    min-width: calc(var(--space-10) + var(--space-8) + var(--space-6));
+  }
 }
 
 .identity-card:hover {

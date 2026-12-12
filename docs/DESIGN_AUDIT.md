@@ -511,6 +511,83 @@ different design decision and not something to grow by accident. `3px` (41
 uses) and `1px` (35) are the largest of them and are deliberately left as
 literals.
 
+### 13.5 The atmosphere is one field (2026-12-12)
+
+§3 called out `.atmosphere-base` living in four stylesheets with four
+implementations and a `z-index` of `-2`, `-3`, `-4` and `var(--z-below)`. It is
+now one field in `base.css`, and the page copies are deleted:
+
+| Formerly                                                             | Now                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `.atmosphere-base` (two faint glows)                                 | three glows - indigo top-left, violet bottom-right, amber centre - over `--bg-base`                         |
+| `.atmosphere-base--profile` (the richest copy)                       | the shared rule; `profile.css` no longer defines it                                                         |
+| `.atmosphere-base--shelf` (`z-index: -4`)                            | deleted; shelf uses the same field as everything else                                                       |
+| `.atmosphere-base--dim` on settings (a hook with no rule of its own) | deleted from markup; the light-theme dimming is global in `base.css`                                        |
+| `.particle-field` (three 1px `background-image` dots)                | two 2px dots whose `box-shadow` paints fourteen more, drifting on two cycles (`particleFloat`, 24s and 30s) |
+| `.ambient-orb` (two copies, `opacity` 0.15 and 0.2)                  | one rule in `base.css`, 0.15; call sites keep their size, position and colour utilities                     |
+
+Opt-outs, unchanged in intent and now explicit in one place: the reader paints
+its own `.atmosphere` / `.particles` inside `.reader-surface` so reader themes
+own their palette, and login paints its own vignette plus a tiled 200px
+starfield - login.css switches the shared pseudo-stars off with
+`content: none`, since both draw on the same class.
+
+The theme does the colour work: every value is `--accent-rgb`,
+`--accent-2-rgb`, `--rune-rgb` or `--light-rgb`, so all three app themes get
+their own nebula from the same rule. The light theme is held back to `0.32`
+atmosphere / `0.35` particles instead of being repainted, which is what
+settings used to do for itself alone.
+
+The plan in §13 said "promote to `components.css`". The field lives in
+`base.css` instead, next to the other page chrome it belongs with, and every
+page already loads that stylesheet. Same outcome - one implementation, no page
+copies - without adding a component file import that has nothing component-like
+in it.
+
+### 13.6 Transcendental surfaces are panes (2026-12-12)
+
+The transcendental theme is now glass end to end: a faint tint, a defined edge,
+and the atmosphere visible through it. Two token values did the bulk of it,
+because the app was already translucent almost everywhere and only a handful of
+near-opaque raw compositions plus two opaque aliases were holding the look
+back:
+
+| Change                                                                                          | Effect                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--bg-elevated` `var(--grey-900)` -> `rgb(var(--light-rgb) / 0.06)`                             | every surface on the lifted layer becomes a tint instead of paint                                                                                                                                                                                                                    |
+| `--bg-overlay` `var(--grey-850)` -> `rgb(var(--light-rgb) / 0.08)`                              | command panel, modals, dropdowns, popovers follow                                                                                                                                                                                                                                    |
+| 13 near-opaque raw fills (0.85-1.0) lowered to 0.45-0.65, blur added where the pane had none    | nav `.dropdown` 0.96 -> 0.45, `#sidebar .sidebar-inner` 1.0 -> 0.55, `.toast-card` 0.94 -> 0.5, `.settings-top-bar` / `.settings-sidebar` 0.95-0.96 -> 0.5, `#sort-panel` 0.98 -> 0.6, `.floating-bar__inner`, `.mobile-dock`, `.scroll-to-top`, `.relic-inspector`, `.options-menu` |
+| `.manuscript-textarea` `transparent` -> `rgb(var(--bg-base-rgb) / 0.72)` plus an inset hairline | the one long-form prose surface outside the reader gets a well, so text never sits on drifting stars                                                                                                                                                                                 |
+| `.editor-layout` floor -> `rgb(var(--bg-base-rgb) / 0.55)`                                      | the writing page stops being the last opaque slab                                                                                                                                                                                                                                    |
+| transcendental glows stepped `a-04/a-03/a-02` -> `a-05/a-04/a-03`, `.ambient-orb` 0.15 -> 0.18  | the field is present enough to be seen _through_ a pane, which was the whole point                                                                                                                                                                                                   |
+
+**Not converted, on purpose.** Scrims whose entire job is darkening an image
+behind text stay dark: `.card-image-wrap`, the tale hero gradients, the
+reliquary pill over a relic thumbnail, `.app-theme-card__indicator`. They are
+not panes; lightening them would trade the image's legibility for an effect
+nobody sees. `--bg-base` also stays opaque: it is the page floor and the field's
+own last layer.
+
+**A pre-existing bug this exposed.** `.manuscript-title::placeholder` was
+`rgb(var(--text-secondary-rgb) / 0.10)` and the textarea's
+`rgb(var(--text-secondary-rgb) / 0.15)` - effectively invisible, and worse once
+a well sat behind them. Both now use `var(--text-muted)`, the value every other
+input in the app uses.
+
+**The guard.** `scripts/lint-tokens.mjs` gained two rules: an opaque surface
+fill is a violation outside the page floor, the reader/login worlds, the dev
+badge and the skip link; and the transcendental `--bg-elevated`,
+`--bg-overlay` and `--surface-1..4` must not alias a grey primitive again. The
+second rule is what makes "revert one token" impossible to do quietly.
+
+**Measured.** `npm run audit:contrast` on all three themes: 0 failures
+(transcendental 635 nodes checked, light and dark unchanged). Rendered checks
+at 1112px: `#sidebar .sidebar-inner` `rgba(3,3,5,0.5)` + `blur(16px)`,
+`.command-panel` tint + blur, `.identity-card` transparent + `blur(20px)
+saturate(1.6)`, `.settings-card` `rgba(255,255,255,0.06)`, `.manuscript-textarea`
+`rgba(3,3,5,0.72)`, zero horizontal overflow on library, settings, profile,
+shelf and contribution. `npx vitest run`: 1063 passed, 2 skipped.
+
 ## 14. What not to change
 
 Recorded so a later cleanup does not undo good work:
@@ -562,3 +639,36 @@ settings    1,2                  ok
 toc         1,2,3,3,3,3,2,3,4,4  ok
 contribution (no headings)
 ```
+
+### 13.7 Glass surfaces: review remediation (2026-12-12)
+
+A review of 13.6 found the branch had swept the visible slabs but left three
+reachable ones behind aliases the token flip never touched, and two lint rules
+whose blind spots would have let the next slab through silently.
+
+| Finding                                                                                                                                | Fix                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home cards and the home CTA box painted `--card-elevated-bg: var(--grey-900)`, an alias outside the flipped set                        | transcendental value is now `rgb(var(--light-rgb) / 0.06)`; the existing 20px blur on `.home-tale-card` finally has something to blur                                                                                |
+| `.atelier-manuscript-pane` ended its gradient stack with `var(--bg-base)`, so the largest pane on the writing page was still the floor | ends with `rgb(var(--bg-base-rgb) / 0.45)`                                                                                                                                                                           |
+| `--footer-bg: #020204` cut the atmosphere off at the page bottom                                                                       | `rgb(var(--light-rgb) / 0.04)`                                                                                                                                                                                       |
+| Rule 1 matched per line, so a wrapped `background:` value was invisible to it, and it ignored raw `rgb(... / 0.95)` compositions       | rewritten to scan declaration by declaration over a brace-tracked prelude stack, with comments blanked first (an apostrophe in prose used to derail the scanner), covering opaque aliases and compositions `>= 0.85` |
+| Selector recovery took the last line before the brace, so a multiline selector list or a `@media` wrapper mis-attributed the theme     | the full prelude chain is carried, and exemptions match against it                                                                                                                                                   |
+| Rule 2 checked six tokens, the first definition only, and ignored gradient and alias tokens                                            | thirteen tokens, every definition, plus literal `rgb(...)` opacity                                                                                                                                                   |
+| `.skip-link` had been left exempt while its fill went translucent, so a keyboard focus target over cover art could vanish              | fill is `rgb(var(--bg-base-rgb) / 0.92)`; the exemption now has a reason and a ratchet                                                                                                                               |
+| The toast alpha edit was dead code behind a later `!important`                                                                         | removed rather than left to mislead                                                                                                                                                                                  |
+| Placeholders in `.input-mythic` and `.home-search__input` sat at ~1.7:1                                                                | `var(--text-muted)`, matching contribution                                                                                                                                                                           |
+| `.info-tooltip-box` 0.95 and `.chronicler-letter-card` gradient were still slabs                                                       | 0.65, and a 0.72-to-0.55 well. The `.shelf-card .options-menu` fill turned out to be dead behind a later `!important`, so it was deleted rather than retuned                                                         |
+| Five alpha rungs were referenced but never defined                                                                                     | `--a-12/16/24/60/80` added; every declaration that used them had been dropped at computed-value time                                                                                                                 |
+
+Scrims stay dark and are now declared: card image wraps, the tale hero gradient,
+the pill over a relic thumbnail, the hero glow fading into the floor, the
+atmosphere's own ground layer, and the two dialog overlays. Exemptions are
+evaluated per selector-list branch, so `.card, .skip-link` cannot borrow the
+skip link's opacity, and the ratchet counts only exemptions that still cover a
+real opaque fill.
+
+Both rules were verified by negative test against a probe stylesheet that was
+then deleted: a multiline `background: var(--grey-900)`, a raw
+`rgb(3 3 5 / 0.99)`, an `@media`-nested fill, `rgb(var(--bg-overlay-rgb) / 0.95)`,
+`var(--grey-900) !important` and a mixed `.probe, .skip-link` list all fail;
+a `@keyframes` percentage block and a `[data-app-theme='light']` rule do not.

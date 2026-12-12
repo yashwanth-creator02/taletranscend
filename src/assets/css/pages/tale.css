@@ -103,7 +103,7 @@
 }
 
 .floating-bar__inner {
-  background: rgb(var(--bg-overlay-rgb) / var(--a-12));
+  background: rgb(var(--bg-overlay-rgb) / 0.5);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
@@ -485,11 +485,7 @@
       rgb(var(--accent-rgb) / var(--a-08)),
       transparent 70%
     ),
-    linear-gradient(
-      180deg,
-      rgb(var(--bg-overlay-rgb) / var(--a-12)) 0%,
-      rgb(var(--dark-rgb) / 0.85) 100%
-    );
+    linear-gradient(180deg, rgb(var(--bg-overlay-rgb) / 0.72) 0%, rgb(var(--dark-rgb) / 0.55) 100%);
   border: 1px solid rgb(var(--accent-rgb) / var(--a-12));
   backdrop-filter: blur(20px);
   box-shadow:

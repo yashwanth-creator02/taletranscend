@@ -52,6 +52,8 @@ describe('ProfileUI', () => {
       <div id="contributions-grid"></div>
       <div id="drafts-grid"></div>
       <div id="achievements-grid"></div>
+      <div id="achievements-modal-grid"></div>
+      <p id="achievements-empty" hidden></p>
       <span id="achievements-unlocked-count">0</span>
       <input id="input-name" />
       <div class="mythic-badge"></div>
@@ -147,7 +149,7 @@ describe('ProfileUI', () => {
   });
 
   describe('renderAchievements', () => {
-    it('renders achievement cards and calculates unlock counts', () => {
+    it('renders only earned cards on the page and the full registry in the modal', () => {
       renderAchievements({
         continueReading: [{ id: 't1' }],
         publishedTales: [{ id: 'p1' }],
@@ -155,15 +157,32 @@ describe('ProfileUI', () => {
         totalReaders: 5,
       });
 
-      const grid = document.getElementById('achievements-grid');
+      const earnedGrid = document.getElementById('achievements-grid');
+      const modalGrid = document.getElementById('achievements-modal-grid');
       const countEl = document.getElementById('achievements-unlocked-count');
 
-      expect(grid.querySelectorAll('.achievement-card').length).toBe(12);
-      expect(grid.innerHTML).toContain('First Legend');
-      expect(grid.innerHTML).toContain('Voice of Legend');
-      expect(grid.innerHTML).toContain('Wordsmith');
-      expect(grid.innerHTML).toContain('Rising Voice');
-      expect(parseInt(countEl.textContent, 10)).toBeGreaterThanOrEqual(4);
+      // 1 tale read, 1 published, 12k words, 5 readers -> 4 of 12 earned.
+      expect(earnedGrid.querySelectorAll('.achievement-card').length).toBe(4);
+      expect(earnedGrid.querySelectorAll('.achievement-card--locked').length).toBe(0);
+      expect(modalGrid.querySelectorAll('.achievement-card').length).toBe(12);
+      expect(earnedGrid.innerHTML).toContain('First Legend');
+      expect(earnedGrid.innerHTML).toContain('Wordsmith');
+      expect(earnedGrid.innerHTML).not.toContain('Centurion of Stories');
+      expect(modalGrid.innerHTML).toContain('Centurion of Stories');
+      expect(parseInt(countEl.textContent, 10)).toBe(4);
+    });
+
+    it('shows the empty state when nothing is earned', () => {
+      renderAchievements({
+        continueReading: [],
+        publishedTales: [],
+        totalWordsWritten: 0,
+        totalReaders: 0,
+      });
+
+      expect(document.getElementById('achievements-grid').children.length).toBe(0);
+      expect(document.getElementById('achievements-empty').hasAttribute('hidden')).toBe(false);
+      expect(document.getElementById('achievements-modal-grid').children.length).toBe(12);
     });
   });
 });

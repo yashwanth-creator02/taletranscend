@@ -149,6 +149,50 @@ outside the lint.
 Read `docs/DESIGN_AUDIT.md` (and its §13.1 remediation log) before adding a
 new page stylesheet.
 
+### Surfaces are panes
+
+In the transcendental theme no surface is a slab: every panel, card, bar and
+popover is a tint over the atmosphere with a 1px border, and the field shows
+through it. Three rules keep that true:
+
+1. **Fill from a surface token.** `--bg-elevated` (6% white) and `--bg-overlay`
+   (8% white) are tints in transcendental, not paints. `--surface-1..4` add
+   steps for quieter panes. `--bg-base` is the only opaque fill, and only as a
+   page floor.
+2. **A floating surface blurs.** Anything over live content — command panel,
+   popover, dropdown, modal, toast, sort panel — carries
+   `backdrop-filter: blur(var(--blur-xl))` with its `-webkit-` twin. A pane
+   inside an already-blurred pane does not add a second blur; it uses a denser
+   tint instead, because nested blurs re-sample the backdrop twice.
+3. **Prose gets a well.** Long-form text (today only the manuscript editor's
+   textarea) sits on `rgb(var(--bg-base-rgb) / 0.72)` with an inset hairline and
+   no blur, so the words are never competing with the stars behind them.
+
+`npm run lint:tokens` enforces rules 1 and the token half of 3: an opaque
+surface fill, or a transcendental surface token aliased back to a grey
+primitive, fails the build (`scripts/lint-tokens.mjs`, the "Surface opacity"
+block). It scans declaration by declaration rather than line by line, because a
+`background` whose value wraps onto the next line is exactly the shape that hid
+two slabs, and it treats an `rgb(var(--bg-overlay-rgb) / 0.95)` composition as
+opaque whatever route it takes.
+
+The dark and light themes keep their opaque surfaces deliberately and are
+excluded by selector; the reader and login pages own their own palettes and are
+excluded by file. Image scrims are not panes and stay dark — card image wraps,
+the tale hero gradient, the pill over a relic thumbnail, and the hero glow that
+fades into the page floor — as are dialog scrims (`.modal-overlay`,
+`.command-overlay`), the atmosphere's own ground layer, the skip link (a focus
+target that must never be see-through) and the dev badge. Those seven
+exceptions are declared in one `EXEMPT` map with a reason each, checked per
+selector branch (a list like `body, .card` is not a floor rule) and an entry
+stops counting the moment it no longer covers a real opaque fill, so the list
+can only shrink.
+
+Every `--a-NN` alpha rung a stylesheet references must exist: five were
+referenced but never defined (`--a-12`, `--a-16`, `--a-24`, `--a-60`, `--a-80`),
+which silently dropped their whole declaration at computed-value time — a
+missing tooltip colour, a danger state with no tint.
+
 Tailwind scans `src/**` explicitly via `@source '../../**/*.{js,ts,html}';` in
 `base.css`. Do not remove it: `vite.config.js` sets `root` to `src/views`, and
 without the directive every utility class written in `src/pages/**`,
@@ -171,6 +215,21 @@ the visible outline, the h1 no smaller than any heading below it, and one shared
 computed size across every `page` title. Headings rendered from JS templates
 count too — a level chosen in a template is as much part of the outline as one
 written in HTML.
+
+### Atmosphere
+
+One fixed background field for the whole app, defined once in `src/assets/css/base.css`:
+`.atmosphere-base` (three nebula glows — indigo top-left, violet bottom-right, amber centre,
+over `--bg-base`) and `.particle-field` (drifting star dust, two 2px dots whose `box-shadow`
+paints the rest). Both are `pointer-events: none`, `contain: paint`, and sit at `z-index`
+-3 / -2, so they can never create scroll overflow or intercept a click.
+
+Pages do not re-declare either selector. The two opt-outs are the reader, which paints its
+own `.atmosphere`/`.particles` inside `.reader-surface` because reader themes own their
+palette, and login, which paints its own vignette and tiled starfield. The theme supplies
+the colour: every value is an accent/rune/light token, so all three app themes get their
+own nebula from the same rule; the light theme is dimmed to 0.32/0.35 rather than
+repainted.
 
 ### Multi-Theme System
 

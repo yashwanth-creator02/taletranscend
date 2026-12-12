@@ -65,7 +65,7 @@ function _progressLabel(percent) {
 export function renderCardsSkeleton(container, count = 8) {
   if (!container) return;
   container.innerHTML = `
-    <div class="cards-grid-inner col-span-full grid gap-3.5 sm:gap-6 grid-cols-2 md:grid-cols-4 lg:grid-cols-4 2xl:grid-cols-4">
+    <div class="cards-grid-inner col-span-full grid gap-3.5 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       ${Array.from({ length: count })
         .map(
           () => `
@@ -385,11 +385,6 @@ function _createTaleCard(tale, progressPercent, readTimeMap = {}, bookmarkMap = 
 
         <!-- Middle: Fragment Tag, Title, and Description -->
         <div class="tale-card__body flex-1 flex flex-col justify-start">
-          <div class="tale-card__kicker flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
-            <span class="h-px w-3 sm:w-4 bg-accent-active"></span>
-            <span class="text-[11px] sm:text-[11px] font-bold text-muted uppercase tracking-widest">Scroll #${id.slice(-4)}</span>
-          </div>
-
           <h3 class="tale-card__title mb-1 sm:mb-1.5 line-clamp-1 text-xs sm:text-base font-bold font-cinzel text-ink group-hover:text-accent transition-colors">
             ${safeTitle}
           </h3>
@@ -402,7 +397,7 @@ function _createTaleCard(tale, progressPercent, readTimeMap = {}, bookmarkMap = 
         <!-- Footer: Metadata & Action -->
         <div class="tale-card__footer flex items-center justify-between pt-2 sm:pt-3 mt-auto border-t border-line gap-1.5">
           <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
-            ${_metaItem('layers', `${chapterCount} ${Number(chapterCount) === 1 ? 'Chapter' : 'Chapters'}`)}
+            ${_metaItem('layers', `${chapterCount}`)}
             ${_reactionItem(reactionCount)}
             <span class="tale-card__readtime hidden sm:inline-flex">${timeBadge}</span>
           </div>

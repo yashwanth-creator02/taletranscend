@@ -266,6 +266,13 @@
   pointer-events: none;
 }
 
+/* Login paints its own tiled starfield on the element, so the shared
+   particle-field's drifting dots are switched off here. */
+.particle-field::before,
+.particle-field::after {
+  content: none;
+}
+
 /* ── 5. Responsive Overrides ─────────────────────────────────────────── */
 
 @media (max-width: 64rem) {

@@ -72,7 +72,9 @@
   }
 
   #sidebar .sidebar-inner {
-    background: rgb(var(--bg-overlay-rgb));
+    background: rgb(var(--light-rgb) / var(--a-04));
+    backdrop-filter: blur(var(--blur-xl));
+    -webkit-backdrop-filter: blur(var(--blur-xl));
     border-right: 1px solid rgb(var(--light-rgb) / var(--a-04));
     padding-top: max(16px, env(safe-area-inset-top, 0px));
     padding-bottom: calc(var(--space-12) + 30px + env(safe-area-inset-bottom, 0px));
@@ -109,7 +111,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgb(var(--bg-base-rgb) / var(--a-10));
+  background: rgb(var(--light-rgb) / var(--a-04));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-right: 1px solid rgb(var(--light-rgb) / var(--a-03));
@@ -300,12 +302,8 @@
   }
 }
 
-/* ── Cards Grid Columns (Multiples of 4) ──────── */
+/* ── Hide the mobile filter toggle on desktop ──────── */
 @media (min-width: 768px) {
-  #cards-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   #mobile-filter-toggle {
     display: none !important;
   }
