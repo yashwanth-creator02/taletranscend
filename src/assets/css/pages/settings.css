@@ -1973,14 +1973,6 @@
 
 /* ── Ground & atmosphere ─────────────────────────────────────────────────── */
 
-[data-app-theme='light'] .settings-page-body .atmosphere-base--dim {
-  opacity: 0.32;
-}
-
-[data-app-theme='light'] .settings-page-body .particle-field {
-  opacity: 0.35;
-}
-
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
 
 .settings-top-bar {

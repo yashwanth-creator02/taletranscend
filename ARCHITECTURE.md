@@ -172,6 +172,21 @@ computed size across every `page` title. Headings rendered from JS templates
 count too — a level chosen in a template is as much part of the outline as one
 written in HTML.
 
+### Atmosphere
+
+One fixed background field for the whole app, defined once in `src/assets/css/base.css`:
+`.atmosphere-base` (three nebula glows — indigo top-left, violet bottom-right, amber centre,
+over `--bg-base`) and `.particle-field` (drifting star dust, two 2px dots whose `box-shadow`
+paints the rest). Both are `pointer-events: none`, `contain: paint`, and sit at `z-index`
+-3 / -2, so they can never create scroll overflow or intercept a click.
+
+Pages do not re-declare either selector. The two opt-outs are the reader, which paints its
+own `.atmosphere`/`.particles` inside `.reader-surface` because reader themes own their
+palette, and login, which paints its own vignette and tiled starfield. The theme supplies
+the colour: every value is an accent/rune/light token, so all three app themes get their
+own nebula from the same rule; the light theme is dimmed to 0.32/0.35 rather than
+repainted.
+
 ### Multi-Theme System
 
 TaleTranscend features three global interface themes configured in `src/assets/css/tokens.css` and managed via `src/config/theme.config.js`:

@@ -511,6 +511,39 @@ different design decision and not something to grow by accident. `3px` (41
 uses) and `1px` (35) are the largest of them and are deliberately left as
 literals.
 
+### 13.5 The atmosphere is one field (2026-12-12)
+
+§3 called out `.atmosphere-base` living in four stylesheets with four
+implementations and a `z-index` of `-2`, `-3`, `-4` and `var(--z-below)`. It is
+now one field in `base.css`, and the page copies are deleted:
+
+| Formerly                                                             | Now                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `.atmosphere-base` (two faint glows)                                 | three glows - indigo top-left, violet bottom-right, amber centre - over `--bg-base`                         |
+| `.atmosphere-base--profile` (the richest copy)                       | the shared rule; `profile.css` no longer defines it                                                         |
+| `.atmosphere-base--shelf` (`z-index: -4`)                            | deleted; shelf uses the same field as everything else                                                       |
+| `.atmosphere-base--dim` on settings (a hook with no rule of its own) | deleted from markup; the light-theme dimming is global in `base.css`                                        |
+| `.particle-field` (three 1px `background-image` dots)                | two 2px dots whose `box-shadow` paints fourteen more, drifting on two cycles (`particleFloat`, 24s and 30s) |
+| `.ambient-orb` (two copies, `opacity` 0.15 and 0.2)                  | one rule in `base.css`, 0.15; call sites keep their size, position and colour utilities                     |
+
+Opt-outs, unchanged in intent and now explicit in one place: the reader paints
+its own `.atmosphere` / `.particles` inside `.reader-surface` so reader themes
+own their palette, and login paints its own vignette plus a tiled 200px
+starfield - login.css switches the shared pseudo-stars off with
+`content: none`, since both draw on the same class.
+
+The theme does the colour work: every value is `--accent-rgb`,
+`--accent-2-rgb`, `--rune-rgb` or `--light-rgb`, so all three app themes get
+their own nebula from the same rule. The light theme is held back to `0.32`
+atmosphere / `0.35` particles instead of being repainted, which is what
+settings used to do for itself alone.
+
+The plan in §13 said "promote to `components.css`". The field lives in
+`base.css` instead, next to the other page chrome it belongs with, and every
+page already loads that stylesheet. Same outcome - one implementation, no page
+copies - without adding a component file import that has nothing component-like
+in it.
+
 ## 14. What not to change
 
 Recorded so a later cleanup does not undo good work:

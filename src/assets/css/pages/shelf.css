@@ -113,59 +113,6 @@ body.page-shelf #mobile-dock-container {
   color: var(--toast-warning-fg);
 }
 
-/* â”€â”€ Atmosphere & Particle Field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-.atmosphere-base--shelf {
-  z-index: -4;
-  background:
-    radial-gradient(
-      ellipse 80% 50% at 50% -20%,
-      rgb(var(--rune-rgb) / var(--a-03)) 0%,
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse 70% 40% at 100% 100%,
-      rgb(var(--accent-rgb) / var(--a-04)) 0%,
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse 50% 30% at 0% 70%,
-      rgb(var(--accent-2-rgb) / var(--a-03)) 0%,
-      transparent 30%
-    ),
-    var(--bg-base);
-}
-
-.particle-field {
-  position: fixed;
-  inset: 0;
-  z-index: -3;
-  background-image:
-    radial-gradient(1px 1px at 20% 30%, rgb(var(--light-rgb) / var(--a-04)) 0%, transparent 100%),
-    radial-gradient(1px 1px at 60% 20%, rgb(var(--rune-rgb) / var(--a-05)) 0%, transparent 100%),
-    radial-gradient(1px 1px at 80% 60%, rgb(var(--accent-rgb) / var(--a-05)) 0%, transparent 100%),
-    radial-gradient(1px 1px at 10% 90%, rgb(var(--light-rgb) / var(--a-04)) 0%, transparent 100%);
-  animation: shelf-drift 50s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes shelf-drift {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-.ambient-orb {
-  position: absolute;
-  border-radius: var(--radius-full);
-  filter: blur(80px);
-  opacity: 0.2;
-  pointer-events: none;
-}
-
 /* â”€â”€ Vault Hero Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .vault-hero-card {
   background: var(--surface-gradient-strong);
