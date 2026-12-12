@@ -183,8 +183,10 @@ the tale hero gradient, the pill over a relic thumbnail, and the hero glow that
 fades into the page floor — as are dialog scrims (`.modal-overlay`,
 `.command-overlay`), the atmosphere's own ground layer, the skip link (a focus
 target that must never be see-through) and the dev badge. Those seven
-exceptions are declared in one `EXEMPT` map with a reason each, and an entry
-that stops matching a real selector fails the lint, so the list can only shrink.
+exceptions are declared in one `EXEMPT` map with a reason each, checked per
+selector branch (a list like `body, .card` is not a floor rule) and an entry
+stops counting the moment it no longer covers a real opaque fill, so the list
+can only shrink.
 
 Every `--a-NN` alpha rung a stylesheet references must exist: five were
 referenced but never defined (`--a-12`, `--a-16`, `--a-24`, `--a-60`, `--a-80`),

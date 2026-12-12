@@ -167,11 +167,14 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
   ]);
   const FLOOR = /^(?:html|body)\b/;
   const OPAQUE_ALIAS = /var\(--(?:bg-base|grey-950|grey-900|grey-850|surface-veil)\)/;
+  // A backdrop has to be *dark* to count as opaque. A light composition is a
+  // tint over a dark floor even at high alpha.
   const OPAQUE_COMPOSITION =
-    /rgb\(var\(--(?:bg-base|bg-overlay|dark)-rgb\)\s*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)/;
+    /rgb\(var\(--(?:bg-base|bg-overlay|dark)-rgb\)\s*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)|rgb\(\s*\d+\s+\d+\s+\d+\s*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)/;
 
-  // Ratchet: this list may only shrink. A key that stops matching a real
-  // declaration fails the lint, so the exemption cannot outlive its reason.
+  // Ratchet: this list may only shrink. A key that stops covering a real
+  // opaque declaration fails the lint, so the exemption cannot outlive its
+  // reason.
   const EXEMPT = new Map([
     ['.skip-link', 'focus target that must stay opaque over arbitrary content'],
     ['.dev-badge', 'dev-only marker'],
@@ -184,6 +187,8 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
     ['.shelf-card__media', 'scrim under cover art'],
   ]);
 
+  const blankComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+
   // Prelude stack: a declaration block's full selector chain decides its theme,
   // not the last line before the brace.
   function blocks(css) {
@@ -195,7 +200,7 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
       const ch = css[i];
       if (quote) {
         prelude += ch;
-        if (ch === quote) quote = null;
+        if (ch === quote && css[i - 1] !== '\\') quote = null;
         continue;
       }
       if (ch === "'" || ch === '"') {
@@ -230,27 +235,57 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
     let depth = 0;
     let current = '';
     let start = 0;
+    let quote = null;
+    const push = () =>
+      out.push({ text: current, at: start, props: [...current.matchAll(/--[\w-]+/g)] });
     for (let i = 0; i < body.length; i++) {
       const ch = body[i];
+      if (quote) {
+        current += ch;
+        if (ch === quote && body[i - 1] !== '\\') quote = null;
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        quote = ch;
+        current += ch;
+        continue;
+      }
       if (ch === '(') depth++;
       else if (ch === ')') depth--;
       else if (ch === ';' && depth === 0) {
-        out.push({ text: current, at: start });
+        push();
         current = '';
         start = i + 1;
         continue;
       }
       current += ch;
     }
-    if (current.trim()) out.push({ text: current, at: start });
+    if (current.trim()) push();
     return out
       .map(({ text, at }) => {
         const colon = text.indexOf(':');
-        return colon < 0
-          ? null
-          : { prop: text.slice(0, colon).trim(), value: text.slice(colon + 1).trim(), at };
+        if (colon < 0) return null;
+        // The property is the token immediately before the colon, so a
+        // surviving comment or a stray prefix cannot rename it.
+        const head = text.slice(0, colon).trim();
+        const match = /--[\w-]+$|[\w-]+$/.exec(head);
+        return match ? { prop: match[0], value: text.slice(colon + 1).trim(), at, text } : null;
       })
       .filter(Boolean);
+  }
+
+  // A selector list is exempt only when every branch is: `body, .card` is not a
+  // floor rule, and one transcendental branch is enough to make a slab.
+  function branches(chain) {
+    const parts = chain.filter((p) => !p.startsWith('@'));
+    if (parts.length === 0) return [];
+    const last = parts[parts.length - 1];
+    const parents = parts.slice(0, -1);
+    return last
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((branch) => [...parents, branch].join(' '));
   }
 
   const lineAt = (css, offset) => css.slice(0, offset).split('\n').length;
@@ -261,28 +296,30 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
     if (WORLDS.has(rel)) continue;
 
     const css = readFileSync(file, 'utf8');
-    // Blank comments to the same length first: an apostrophe in prose (user's)
-    // otherwise opens a string the scanner never closes, and every rule after
-    // it is silently mis-attributed. Offsets stay valid for line reporting.
-    const scanned = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-    for (const block of blocks(scanned)) {
-      const selector = block.chain.join(' ');
-      const exemptKey = [...EXEMPT.keys()].find((key) => selector.includes(key));
-      if (exemptKey) used.add(exemptKey);
-      const exempt =
-        FLOOR.test(block.chain[block.chain.length - 1]) ||
-        /data-app-theme='(?:light|dark)'/.test(selector) ||
-        Boolean(exemptKey);
+    for (const block of blocks(blankComments(css))) {
+      if (block.chain.some((p) => p.startsWith('@keyframes'))) continue;
+
+      const contexts = branches(block.chain);
+      if (contexts.length === 0) continue;
+      const ownKey = (context) => [...EXEMPT.keys()].find((key) => context.includes(key));
+      const exemptOf = (context) =>
+        FLOOR.test(context) || /data-app-theme='(?:light|dark)'/.test(context) || ownKey(context);
 
       for (const decl of declarations(block.body)) {
         if (!/^background(?:-color|-image)?$/.test(decl.prop)) continue;
         if (!OPAQUE_ALIAS.test(decl.value) && !OPAQUE_COMPOSITION.test(decl.value)) continue;
-        if (exempt) continue;
+
+        const open = contexts.filter((context) => !exemptOf(context));
+        const keys = contexts.map(ownKey).filter(Boolean);
+        if (open.length === 0) {
+          keys.forEach((key) => used.add(key));
+          continue;
+        }
         violations.push({
           rel,
           line: lineAt(css, block.offset + decl.at),
           what: 'opaque surface fill',
-          text: `${selector} -> ${decl.prop}: ${decl.value.replace(/\s+/g, ' ')}`,
+          text: `${open.join(', ')} -> ${decl.prop}: ${decl.value.replace(/\s+/g, ' ')}`,
         });
       }
     }
@@ -325,17 +362,19 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
   const OPAQUE_VALUE =
     /^#|var\(--grey-|var\(--bg-base\)|rgb\([^)]*\/\s*(?:0?\.(?:8[5-9]|9\d?)|1(?:\.0+)?)\s*\)/;
 
-  function decls(bodyText) {
-    return bodyText
+  // Comments are blanked and the property is read as the trailing token, so a
+  // comment containing a colon cannot rename `--bg-elevated` into nothing.
+  const decls = (bodyText) =>
+    bodyText
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
       .split(';')
       .map((chunk) => {
         const colon = chunk.indexOf(':');
-        return colon < 0
-          ? null
-          : { prop: chunk.slice(0, colon).trim(), value: chunk.slice(colon + 1).trim() };
+        if (colon < 0) return null;
+        const prop = (/(--[\w-]+)\s*$/.exec(chunk.slice(0, colon)) || [])[1];
+        return prop ? { prop, value: chunk.slice(colon + 1).trim() } : null;
       })
       .filter(Boolean);
-  }
 
   const start = css.indexOf("[data-app-theme='transcendental'] {");
   if (start === -1) {
@@ -361,9 +400,9 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
       if (!OPAQUE_VALUE.test(decl.value)) continue;
       violations.push({
         rel,
-        line: 1,
+        line: css.slice(0, start).split('\n').length,
         what: 'transcendental surface token is opaque',
-        text: `${decl.prop}: ${decl.value}`,
+        text: `${decl.prop}: ${decl.value.replace(/\s+/g, ' ')}`,
       });
     }
   }

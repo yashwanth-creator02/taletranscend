@@ -657,11 +657,18 @@ whose blind spots would have let the next slab through silently.
 | `.skip-link` had been left exempt while its fill went translucent, so a keyboard focus target over cover art could vanish              | fill is `rgb(var(--bg-base-rgb) / 0.92)`; the exemption now has a reason and a ratchet                                                                                                                               |
 | The toast alpha edit was dead code behind a later `!important`                                                                         | removed rather than left to mislead                                                                                                                                                                                  |
 | Placeholders in `.input-mythic` and `.home-search__input` sat at ~1.7:1                                                                | `var(--text-muted)`, matching contribution                                                                                                                                                                           |
-| `.info-tooltip-box` 0.95, `.shelf-card .options-menu` 0.95, `.chronicler-letter-card` gradient                                         | 0.65, 0.62, and a 0.72-to-0.55 well                                                                                                                                                                                  |
+| `.info-tooltip-box` 0.95 and `.chronicler-letter-card` gradient were still slabs                                                       | 0.65, and a 0.72-to-0.55 well. The `.shelf-card .options-menu` fill turned out to be dead behind a later `!important`, so it was deleted rather than retuned                                                         |
 | Five alpha rungs were referenced but never defined                                                                                     | `--a-12/16/24/60/80` added; every declaration that used them had been dropped at computed-value time                                                                                                                 |
 
 Scrims stay dark and are now declared: card image wraps, the tale hero gradient,
-the pill over a relic thumbnail, the hero glow fading into the floor, and the
-two dialog overlays. Both lint rules were verified by negative test: aliasing a
-pane token back to `var(--grey-900)` fails rule 2, and a multiline
-`background: var(--grey-900)` in a page stylesheet fails rule 1.
+the pill over a relic thumbnail, the hero glow fading into the floor, the
+atmosphere's own ground layer, and the two dialog overlays. Exemptions are
+evaluated per selector-list branch, so `.card, .skip-link` cannot borrow the
+skip link's opacity, and the ratchet counts only exemptions that still cover a
+real opaque fill.
+
+Both rules were verified by negative test against a probe stylesheet that was
+then deleted: a multiline `background: var(--grey-900)`, a raw
+`rgb(3 3 5 / 0.99)`, an `@media`-nested fill, `rgb(var(--bg-overlay-rgb) / 0.95)`,
+`var(--grey-900) !important` and a mixed `.probe, .skip-link` list all fail;
+a `@keyframes` percentage block and a `[data-app-theme='light']` rule do not.
