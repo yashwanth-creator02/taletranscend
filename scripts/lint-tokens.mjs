@@ -151,6 +151,102 @@ for (const file of walk(join(ROOT, 'src'), ['.css', '.html', '.js', '.ts'])) {
   });
 }
 
+// ── Surface opacity ──────────────────────────────────────────────────────
+// Every surface in the transcendental theme is a pane over the atmosphere, so
+// an area fill that resolves to an opaque primitive is a regression to the
+// solid slab this theme was built to remove. The page floor is the exception,
+// as are the reader and login worlds (they own their palettes), print, the dev
+// badge and the skip link (a focus target that must never be see-through).
+{
+  const OPAQUE_FILL =
+    /background(?:-color)?\s*:\s*var\(--(?:bg-base|grey-950|grey-900|grey-850|surface-veil)\)\s*;/;
+  const FLOOR = /(?:^|[\s,>])(?:html|body)(?:$|[\s,{:.])/;
+  // Ratchet: this list may only shrink. Each entry is a declared exception, and
+  // one that stops matching a real declaration fails the lint.
+  const EXEMPT_SELECTORS = ['.skip-link', '.dev-badge'];
+  const WORLD = new Set([
+    'src/assets/css/pages/reader.css',
+    'src/assets/css/pages/login.css',
+    'src/assets/css/print.css',
+  ]);
+
+  for (const file of walk(join(ROOT, 'src/assets/css'), ['.css'])) {
+    const rel = relative(ROOT, file).split('\\').join('/');
+    if (WORLD.has(rel)) continue;
+
+    const lines = readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (!OPAQUE_FILL.test(line)) return;
+      let selector = '';
+      for (let j = i; j >= 0; j--) {
+        const t = lines[j].trim();
+        if (t.endsWith('{') || t.endsWith(',')) {
+          selector = t.replace(/\{$/, '').trim();
+          break;
+        }
+      }
+      if (FLOOR.test(selector)) return;
+      if (EXEMPT_SELECTORS.some((s) => selector.includes(s))) return;
+      // The other two themes keep their opaque surfaces on purpose.
+      if (/data-app-theme='(?:light|dark)'/.test(selector)) return;
+      violations.push({
+        rel,
+        line: i + 1,
+        what: 'opaque surface fill',
+        text: `${selector} -> ${line.trim()}`,
+      });
+    });
+  }
+}
+
+// The transcendental surface tokens themselves must stay translucent: an alias
+// back to a grey primitive would silently turn every pane opaque again, in a
+// file no page-level review would think to open.
+{
+  const css = readFileSync(join(ROOT, 'src/assets/css/tokens.css'), 'utf8');
+  const start = css.indexOf("[data-app-theme='transcendental'] {");
+  if (start === -1) {
+    violations.push({
+      rel: 'src/assets/css/tokens.css',
+      line: 1,
+      what: 'transcendental block not found',
+      text: "[data-app-theme='transcendental'] {",
+    });
+  } else {
+    let depth = 0;
+    let end = start;
+    for (let i = css.indexOf('{', start); i < css.length; i++) {
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}' && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    const block = css.slice(start, end);
+    const TOKENS = [
+      '--bg-elevated',
+      '--bg-overlay',
+      '--surface-1',
+      '--surface-2',
+      '--surface-3',
+      '--surface-4',
+    ];
+    for (const token of TOKENS) {
+      const m = new RegExp(`${token}\\s*:\\s*([^;]+);`).exec(block);
+      if (!m) continue;
+      const value = m[1].trim();
+      if (/^#|var\(--grey-|var\(--bg-base\)/.test(value)) {
+        violations.push({
+          rel: 'src/assets/css/tokens.css',
+          line: css.slice(0, start + m.index).split('\n').length,
+          what: 'transcendental surface token is opaque',
+          text: `${token}: ${value}`,
+        });
+      }
+    }
+  }
+}
+
 if (violations.length === 0) {
   console.log(
     '✓ token lint: no raw colour, spacing, radius or font literals outside the design system'

@@ -78,8 +78,10 @@ html[data-app-theme='transcendental'],
   --grey-850: #0d0d14; /* Floating layer (modals, dropdowns)  */
 
   --bg-base: var(--grey-950);
-  --bg-elevated: var(--grey-900);
-  --bg-overlay: var(--grey-850);
+  /* The two lifted layers are tints, not paint: everything in this theme is a
+     pane over the atmosphere, and the lint refuses an alias back to a grey. */
+  --bg-elevated: rgb(var(--light-rgb) / var(--a-03));
+  --bg-overlay: rgb(var(--light-rgb) / var(--a-04));
 
   --surface-1: rgb(var(--light-rgb) / var(--a-01));
   --surface-2: rgb(var(--light-rgb) / var(--a-02));
@@ -177,7 +179,7 @@ html[data-app-theme='transcendental'],
   --mythic-violet-border: rgb(192 132 252 / 0.3);
 
   /* Toast Notification Primitives (Default / Transcendental Theme) */
-  --toast-bg: rgb(13 13 20 / 0.88);
+  --toast-bg: rgb(13 13 20 / 0.72);
   --toast-border: rgb(var(--light-rgb) / 0.12);
   --toast-shadow: 0 16px 36px -4px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
 

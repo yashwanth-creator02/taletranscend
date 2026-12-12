@@ -103,7 +103,7 @@
 }
 
 .floating-bar__inner {
-  background: rgb(var(--bg-overlay-rgb) / var(--a-12));
+  background: rgb(var(--bg-overlay-rgb) / 0.5);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));

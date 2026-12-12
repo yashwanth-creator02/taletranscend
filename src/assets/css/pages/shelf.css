@@ -278,7 +278,7 @@ body.page-shelf #mobile-dock-container {
     box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgb(var(--bg-overlay-rgb) / var(--a-11)) !important;
+  background: rgb(var(--bg-overlay-rgb) / 0.5) !important;
   backdrop-filter: blur(40px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(40px) saturate(180%) !important;
   border: 1px solid rgb(var(--light-rgb) / var(--a-05)) !important;
@@ -333,7 +333,7 @@ body.page-shelf #mobile-dock-container {
 /* â”€â”€ Sort Popup Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 #sort-panel {
   z-index: 1000 !important;
-  background: rgb(var(--bg-overlay-rgb) / 0.98) !important;
+  background: rgb(var(--bg-overlay-rgb) / 0.6) !important;
   backdrop-filter: blur(40px) saturate(200%) !important;
   border: 1px solid rgb(var(--rune-rgb) / var(--a-08)) !important;
   box-shadow:

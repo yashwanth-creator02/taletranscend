@@ -447,17 +447,17 @@ select:focus-visible {
   background:
     radial-gradient(
       ellipse 70% 50% at 15% 15%,
-      rgb(var(--accent-rgb) / var(--a-04)) 0%,
+      rgb(var(--accent-rgb) / var(--a-05)) 0%,
       transparent 60%
     ),
     radial-gradient(
       ellipse 70% 50% at 85% 85%,
-      rgb(var(--accent-2-rgb) / var(--a-03)) 0%,
+      rgb(var(--accent-2-rgb) / var(--a-04)) 0%,
       transparent 60%
     ),
     radial-gradient(
       ellipse 60% 40% at 50% 50%,
-      rgb(var(--rune-rgb) / var(--a-02)) 0%,
+      rgb(var(--rune-rgb) / var(--a-03)) 0%,
       transparent 55%
     ),
     var(--bg-base);
@@ -539,7 +539,7 @@ select:focus-visible {
   position: absolute;
   border-radius: var(--radius-full);
   filter: blur(80px);
-  opacity: 0.15;
+  opacity: 0.18;
   pointer-events: none;
   contain: paint;
   z-index: -1;

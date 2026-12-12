@@ -410,7 +410,7 @@
   top: calc(100% + 14px);
   right: 0;
   width: 280px;
-  background: rgb(var(--bg-overlay-rgb) / 0.96);
+  background: rgb(var(--bg-overlay-rgb) / 0.45);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-06));
@@ -689,7 +689,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
   align-items: stretch;
   justify-content: space-between;
   gap: var(--space-0-5);
-  background: rgb(var(--bg-overlay-rgb) / 0.92);
+  background: rgb(var(--bg-overlay-rgb) / 0.5);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   border: 1px solid rgb(var(--light-rgb) / var(--a-04));
