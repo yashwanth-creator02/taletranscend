@@ -410,7 +410,7 @@
   top: calc(100% + 14px);
   right: 0;
   width: 280px;
-  background: rgb(var(--bg-overlay-rgb) / 0.45);
+  background: rgb(var(--bg-overlay-rgb) / var(--a-80));
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgb(var(--light-rgb) / var(--a-06));
@@ -1704,7 +1704,7 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 [data-app-theme='transcendental'] .dropdown,
 [data-app-theme='transcendental'] .command-panel,
 [data-app-theme='transcendental'] .nav-notifications-popover {
-  background: var(--bg-overlay);
+  background: rgb(var(--bg-overlay-rgb) / var(--a-80));
   border-color: var(--border);
   box-shadow: var(--shadow-xl);
 }
@@ -1830,7 +1830,7 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 }
 
 [data-app-theme='light'] .command-panel {
-  background: var(--bg-elevated);
+  background: rgb(var(--bg-overlay-rgb) / var(--a-80));
   border-color: var(--border);
   box-shadow: var(--shadow-xl);
 }
@@ -1852,7 +1852,7 @@ body:has(.nav-notifications-float:not(.is-hidden)) .toast-region {
 }
 
 [data-app-theme='light'] .nav-notifications-popover {
-  background: var(--bg-elevated);
+  background: rgb(var(--bg-overlay-rgb) / var(--a-80));
   border-color: var(--border);
   box-shadow: var(--shadow-xl);
 }
