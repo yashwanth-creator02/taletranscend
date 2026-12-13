@@ -16,6 +16,7 @@ test.describe('shell soft navigation', () => {
   });
 
   test('keeps the chrome mounted and only swaps main content', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     // Prime both shell pages; the router only soft-navigates a target the
     // session has already loaded once.
     for (const path of ['/library.html', '/index.html']) {
