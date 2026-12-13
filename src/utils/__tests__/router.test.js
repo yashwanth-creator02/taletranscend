@@ -6,6 +6,7 @@ import {
   softNavigate,
   initRouter,
 } from '../router.js';
+import { getRouteByUrl } from '../routes.js';
 import { cacheService } from '@services/index.js';
 
 describe('Router & Soft Navigation', () => {
@@ -43,9 +44,35 @@ describe('Router & Soft Navigation', () => {
       expect(isStandalonePage('/contribution.html')).toBe(true);
 
       expect(isStandalonePage('/library.html')).toBe(false);
-      expect(isStandalonePage('/profile.html')).toBe(false);
+      expect(isStandalonePage('/profile.html')).toBe(true);
+      expect(isStandalonePage('/settings.html')).toBe(true);
       expect(isStandalonePage('/toc.html')).toBe(false);
       expect(isStandalonePage('/')).toBe(false);
+    });
+  });
+
+  describe('route registry classification', () => {
+    it('classifies profile and settings as standalone', () => {
+      expect(getRouteByUrl('/profile.html').shell).toBe('standalone');
+      expect(getRouteByUrl('/settings.html').shell).toBe('standalone');
+    });
+
+    it('classifies every shell page as app', () => {
+      for (const p of ['/', '/index.html', '/library.html', '/toc.html']) {
+        expect(getRouteByUrl(p).shell).toBe('app');
+      }
+    });
+
+    it('routes every generated error page standalone', () => {
+      for (const code of [400, 401, 403, 404, 405, 408, 429, 500, 502, 503, 504]) {
+        expect(getRouteByUrl(`/${code}.html`).shell).toBe('standalone');
+      }
+    });
+
+    it('treats profile as a large change from a shell page', () => {
+      expect(isSmallChange('http://localhost:5173/', 'http://localhost:5173/profile.html')).toBe(
+        false
+      );
     });
   });
 
@@ -55,10 +82,7 @@ describe('Router & Soft Navigation', () => {
         true
       );
       expect(
-        isSmallChange('http://localhost:5173/library.html', 'http://localhost:5173/profile.html')
-      ).toBe(true);
-      expect(
-        isSmallChange('http://localhost:5173/profile.html', 'http://localhost:5173/toc.html')
+        isSmallChange('http://localhost:5173/library.html', 'http://localhost:5173/toc.html')
       ).toBe(true);
       expect(
         isSmallChange('http://localhost:5173/toc.html', 'http://localhost:5173/index.html')
