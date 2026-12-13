@@ -110,6 +110,27 @@ describe('shell pages do not own chrome', () => {
   }
 });
 
+describe('boot curtain gate', () => {
+  it('lives only in the template', () => {
+    for (const page of ['index', 'library', 'toc']) {
+      const html = view(page);
+      expect(html).not.toContain('app-boot-curtain');
+      expect(html).not.toContain('Anti-FOUC');
+    }
+  });
+
+  it('is injected into <head>, ahead of the curtain it hides', () => {
+    for (const page of ['index', 'library', 'toc']) {
+      const out = injectShell(view(page), `${page}.html`, template());
+      const headEnd = out.indexOf('</head>');
+      expect(out.indexOf('@keyframes boot-pulse'), page).toBeGreaterThan(-1);
+      expect(out.indexOf('@keyframes boot-pulse'), page).toBeLessThan(headEnd);
+      expect(out.indexOf("classList.add('booted')"), page).toBeLessThan(headEnd);
+      expect(out.indexOf('id="app-boot-curtain"'), page).toBeGreaterThan(headEnd);
+    }
+  });
+});
+
 describe('route registry covers every view', () => {
   it('resolves each view file to a route', () => {
     const names = readdirSync(viewsDir)
