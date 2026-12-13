@@ -7,7 +7,7 @@ import '@css/components.css';
 import '@css/pages/library.css';
 
 import { initAuth } from '@fb/index.js';
-import { initNav } from '@ui/components/nav/nav.js';
+import { hydrateNav } from '@ui/components/nav/nav.js';
 import { initIcons } from '@ui/icons.js';
 import { initPageReveal, readyReveal, createLogger, navigateTo, routeError } from '@/utils';
 
@@ -27,7 +27,7 @@ import { setupCardInteractions } from './interactions.js';
 import { libraryState } from './state.js';
 import { appState } from '@state/index.js';
 
-initNav();
+hydrateNav();
 initPageReveal();
 log.debug('Module initialized');
 

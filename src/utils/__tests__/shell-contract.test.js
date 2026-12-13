@@ -2,10 +2,23 @@
 // The shell pages (index, library, toc) must expose one #main-content swap root
 // and must not carry chrome that the build-time shell template owns.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { SHELL_PAGES, injectShell } from '../../../scripts/vite-plugin-shell-template.mjs';
+import { getRouteByUrl } from '../routes.js';
 
-const view = (name) => readFileSync(join(process.cwd(), 'src/views', `${name}.html`), 'utf8');
+const viewsDir = join(process.cwd(), 'src/views');
+const view = (name) => readFileSync(join(viewsDir, `${name}.html`), 'utf8');
+const template = () => readFileSync(join(viewsDir, 'shell.html'), 'utf8');
+
+const SHELL_IDS = [
+  'app-boot-curtain',
+  'app-nav',
+  'nav-notifications-container',
+  'app-dock',
+  'nav-command-palette',
+  'mythic-toast-hub',
+];
 
 describe('library swap root (A2)', () => {
   const html = view('library');
@@ -27,6 +40,85 @@ describe('library swap root (A2)', () => {
       const idx = html.indexOf(`id="${id}"`);
       expect(idx).toBeGreaterThan(swapOpen);
       expect(idx).toBeLessThan(swapClose);
+    }
+  });
+});
+
+describe('shell template', () => {
+  it('declares head, top and bottom segments with one copy of each shell id', () => {
+    const html = template();
+    for (const marker of [
+      'shell-head:start',
+      'shell-head:end',
+      'shell:top:start',
+      'shell:top:end',
+      'shell:bottom:start',
+      'shell:bottom:end',
+    ]) {
+      expect(html).toContain(marker);
+    }
+    for (const id of SHELL_IDS) {
+      expect(html.match(new RegExp(`id="${id}"`, 'g')), id).toHaveLength(1);
+    }
+    expect(html.match(/class="skip-link"/g)).toHaveLength(1);
+    expect(html).toContain('href="#main-content"');
+  });
+
+  it('carries no page-specific active state', () => {
+    const html = template();
+    expect(html).not.toContain('nav-link--active');
+    expect(html).not.toContain('mobile-dock__item--active');
+    expect(html).not.toContain('aria-current');
+  });
+});
+
+describe('shell injection', () => {
+  it('injects segments into every shell page', () => {
+    for (const page of ['index', 'library', 'toc']) {
+      const out = injectShell(view(page), `${page}.html`, template());
+      for (const id of SHELL_IDS) {
+        expect(out.match(new RegExp(`id="${id}"`, 'g')), `${page} ${id}`).toHaveLength(1);
+      }
+      expect(out.match(/id="main-content"/g)).toHaveLength(1);
+    }
+  });
+
+  it('leaves non-shell pages untouched', () => {
+    const html = view('profile');
+    expect(injectShell(html, 'profile.html', template())).toBe(html);
+  });
+
+  it('fails loudly when the template has no markers', () => {
+    expect(() => injectShell(view('index'), 'index.html', '<html></html>')).toThrow(/marker/i);
+  });
+
+  it('covers exactly the shell pages', () => {
+    expect([...SHELL_PAGES].sort()).toEqual(['index.html', 'library.html', 'toc.html']);
+  });
+});
+
+describe('shell pages do not own chrome', () => {
+  for (const page of ['index', 'library', 'toc']) {
+    it(`${page} contains no shell-owned ids or mount call`, () => {
+      const html = view(page);
+      for (const id of SHELL_IDS) expect(html).not.toContain(`id="${id}"`);
+      expect(html).not.toContain('class="skip-link"');
+      expect(html).not.toContain('atmosphere-base');
+      expect(html).not.toContain('particle-field');
+      expect(html).not.toMatch(/initNav\s*\(/);
+    });
+  }
+});
+
+describe('route registry covers every view', () => {
+  it('resolves each view file to a route', () => {
+    const names = readdirSync(viewsDir)
+      .filter((file) => file.endsWith('.html') && file !== 'shell.html')
+      .map((file) => `/${file}`);
+    for (const name of names) {
+      const route = getRouteByUrl(name);
+      expect(route, name).toBeTruthy();
+      if (route.id !== '404') expect(route.file, name).toBe(name.slice(1));
     }
   });
 });

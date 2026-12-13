@@ -151,17 +151,8 @@
   </head>
 
   <body class="page-fade-in flex flex-col h-screen overflow-hidden">
-    <!-- App Boot Curtain (Prevents FOUC on slower networks) -->
-    <div id="app-boot-curtain" aria-hidden="true">
-      <div class="boot-crest">
-        <img src="/logo.png" alt="" width="26" height="26" class="object-contain" />
-      </div>
-    </div>
-
-    <a class="skip-link" href="#main-content">Skip to content</a>
-
-    <div class="atmosphere-base"></div>
-    <div class="particle-field"></div>
+    <!-- Shared chrome (boot curtain, skip link, atmosphere, top bar, dock,
+         palette, toast hub) is inlined from src/views/shell.html at build time. -->
 
     <main
       id="main-content"
@@ -503,13 +494,5 @@
         </div>
       </footer>
     </main>
-
-    <div
-      id="reader-toast-container"
-      class="toast-region"
-      role="status"
-      aria-live="polite"
-      aria-atomic="false"
-    ></div>
   </body>
 </html>

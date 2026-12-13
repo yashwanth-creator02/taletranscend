@@ -4,19 +4,23 @@
 // │  TaleTranscend — Shared Navigation Component                    │
 // │                                                                 │
 // │  Public API:                                                    │
-// │    initNav()    — Inject nav, wire listeners, start auth watch  │
-// │    destroyNav() — Tear everything down (SPA route changes etc.) │
+// │    hydrateNav()   — Wire listeners + auth to template markup    │
+// │    destroyNav()   — Tear everything down (tests / full teardown) │
 // │                                                                 │
-// │  Usage (every page entry file):                                 │
-// │    import { initNav } from '@ui/components/nav/nav.js';         │
-// │    initNav();                                                   │
+// │  The markup itself is not built here. It lives in                │
+// │  src/views/shell.html and is inlined into index/library/toc by   │
+// │  scripts/vite-plugin-shell-template.mjs before the first paint.  │
+// │                                                                 │
+// │  Usage (every shell page entry file):                            │
+// │    import { hydrateNav } from '@ui/components/nav/nav.js';      │
+// │    hydrateNav();                                                │
 // └─────────────────────────────────────────────────────────────────┘
 //
 // Internal architecture:
 //   nav.config.js          — Link/command data (pure config)
 //   nav.state.js           — Shared mutable state singleton
 //   nav.utils.js           — Pure helper functions
-//   nav.templates.js       — HTML string builders (no side effects)
+//   nav.templates.js       — Runtime account/user markup builders
 //   nav.command-palette.js — Palette open/close/filter/execute
 //   nav.interactions.js    — Event listeners, scroll, auth sync
 
@@ -24,70 +28,52 @@ import { auth, onAuthStateChanged } from '@fb/index.js';
 import { initAppTheme } from '@config/theme.config.js';
 
 import { navState } from './nav.state.js';
-import { buildNav } from './nav.templates.js';
 import { renderIcons } from './nav.utils.js';
 import { attachGlobalListeners, detachGlobalListeners, updateNavUser } from './nav.interactions.js';
+import { updateNavActiveLinks } from '@/utils/router.js';
 import { createLogger } from '@/utils';
 
 const log = createLogger('Nav');
+
+/** Element ids the shell template must provide. */
+const SHELL_IDS = ['app-nav', 'app-dock', 'nav-command-palette', 'nav-notifications-container'];
 
 /* ─────────────────────────────────────────────
    Public lifecycle API
    ───────────────────────────────────────────── */
 
 /**
- * Bootstraps the shared navigation component.
+ * Brings the template-rendered app shell to life.
  *
  * Order of operations:
  *   1. Synchronize & apply global application theme
- *   2. Render the full nav HTML shell at the top of <body>
- *   3. Initialise Lucide icons within the new markup
+ *   2. Mark the active nav link for the current URL
+ *   3. Initialise Lucide icons within the shell markup
  *   4. Attach global event listeners (click, keydown, scroll)
  *   5. Subscribe to Firebase auth state — swaps user area on resolve
  *
- * Safe to call multiple times — subsequent calls are no-ops if the
- * nav element already exists in the DOM.
+ * Safe to call multiple times: the second call is a no-op while the shell
+ * is hydrated. A missing template is a build-configuration error, so it is
+ * logged rather than thrown — the page still renders its content.
  */
-export function initNav() {
-  // 0. Ensure application theme is active and synced
+export function hydrateNav() {
   initAppTheme();
 
-  // Guard: Check if either component is already mounted
-  if (
-    document.getElementById('app-nav') ||
-    document.getElementById('app-dock') ||
-    document.getElementById('nav-command-palette') ||
-    document.getElementById('nav-notifications-container')
-  )
+  if (navState.hydrated) return;
+
+  const missing = SHELL_IDS.filter((id) => !document.getElementById(id));
+  if (missing.length > 0) {
+    log.warn('Shell template missing', { missing });
     return;
-
-  log.info('Initializing Navigation');
-
-  // 1. Build HTML and destructure parts
-  const { headerHtml, dockHtml, alertsHtml, paletteHtml } = buildNav();
-
-  // 2. Mount Header at the top of <body>
-  document.body.insertAdjacentHTML('afterbegin', headerHtml);
-
-  // 3. Mount the floating notifications trigger right after the header, at
-  //    body level (unconstrained by the header's backdrop-filter).
-  document.getElementById('app-nav')?.insertAdjacentHTML('afterend', alertsHtml);
-
-  // 4. Mount Dock at the very end of <body> (Ensures true fixed positioning)
-  document.body.insertAdjacentHTML('beforeend', dockHtml);
-
-  // 5. Mount Command Palette at the very end of <body> (Ensures true viewport-fixed overlay unconstrained by header backdrop-filter)
-  if (paletteHtml && !document.getElementById('nav-command-palette')) {
-    document.body.insertAdjacentHTML('beforeend', paletteHtml);
   }
 
-  // 6. Initialize Lucide icons
-  renderIcons();
+  log.info('Hydrating Navigation');
+  navState.hydrated = true;
 
-  // 7. Attach global event listeners
+  updateNavActiveLinks(window.location.href);
+  renderIcons();
   attachGlobalListeners();
 
-  // 8. Subscribe to Firebase auth state
   navState.unsubscribeAuth?.();
   navState.unsubscribeAuth = onAuthStateChanged(auth, updateNavUser);
 }
@@ -97,29 +83,24 @@ export function initNav() {
  *
  * - Unsubscribes from Firebase auth
  * - Removes global event listeners + scroll handler
- * - Removes the nav DOM element and its style tag
- * - Resets all shared state
+ * - Removes the shell DOM nodes
+ * - Resets shared state so a fresh document can hydrate again
  *
- * Call this when doing SPA-style full teardown, or in tests.
+ * Only tests and full teardowns call this; the shell markup belongs to the
+ * document, so a re-hydrate needs the template back in the DOM first.
  */
 export function destroyNav() {
   log.info('Destroying Navigation');
-  // Unsubscribe Firebase auth listener
   navState.unsubscribeAuth?.();
   navState.unsubscribeAuth = null;
 
-  // Remove DOM listeners
   detachGlobalListeners();
 
-  // Remove mounted DOM nodes
-  document.getElementById('app-nav')?.remove();
-  document.getElementById('app-dock')?.remove();
-  document.getElementById('nav-command-palette')?.remove();
-  document.getElementById('nav-notifications-container')?.remove();
+  for (const id of SHELL_IDS) document.getElementById(id)?.remove();
 
-  // Reset runtime state
   navState.currentUser = null;
   navState.commandPaletteOpen = false;
   navState.commandFocusedIndex = -1;
   navState.commandFilteredItems = [];
+  navState.hydrated = false;
 }

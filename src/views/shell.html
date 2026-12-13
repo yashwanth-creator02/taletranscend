@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+  Shared app-shell template. This file is NOT a page and must never be added to
+  vite.config.js PAGES: scripts/vite-plugin-shell-template.mjs inlines each
+  marked segment into index.html, library.html and toc.html at dev-serve and
+  build time.
+
+  head   — pre-paint boot gate (style, 1500 ms fallback, noscript)
+  top    — boot curtain, skip link, atmosphere, top bar, notifications
+  bottom — bottom dock, command palette, toast hub
+
+  Active nav state is deliberately absent: hydrateNav() marks it at runtime.
+-->
+<html lang="en">
+  <head>
+    <!-- shell-head:start -->
+    <!-- shell-head:end -->
+  </head>
+  <body>
+    <!-- shell:top:start -->
+    <div id="app-boot-curtain" aria-hidden="true">
+      <div class="boot-crest">
+        <img src="/logo.png" alt="" width="26" height="26" class="object-contain" />
+      </div>
+    </div>
+
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="atmosphere-base"></div>
+    <div class="particle-field"></div>
+
+    <header id="app-nav" class="app-nav">
+      <div class="nav-inner">
+        <div class="nav-brand-group">
+          <div class="nav-brand">
+            <div class="nav-brand__anchor" id="nav-brand-anchor">
+              <a href="/index.html" class="nav-logo__mark" aria-label="TaleTranscend home">
+                <img
+                  src="/logo.png"
+                  alt=""
+                  class="nav-logo__img"
+                  aria-hidden="true"
+                  width="28"
+                  height="28"
+                />
+              </a>
+            </div>
+            <a href="/index.html" class="nav-logo__wordmark">TaleTranscend</a>
+          </div>
+
+          <nav class="nav-primary desktop-shell" aria-label="Primary navigation">
+            <a href="/index.html" class="nav-link" aria-label="Home">
+              <i data-lucide="home" class="nav-link__icon" aria-hidden="true"></i>
+              <span class="nav-link__label">Home</span>
+            </a>
+            <a href="/library.html" class="nav-link" aria-label="Library">
+              <i data-lucide="book-open" class="nav-link__icon" aria-hidden="true"></i>
+              <span class="nav-link__label">Library</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="command-trigger desktop-shell"
+            id="nav-command-button"
+            aria-label="Search pages and actions (Ctrl+K)"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <i data-lucide="look-up" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="text-xs font-semibold uppercase tracking-wider">Search</span>
+            <kbd class="command-trigger__hint" aria-hidden="true">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            class="command-trigger mobile-shell"
+            id="nav-command-button-mobile"
+            aria-label="Search pages and actions"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          >
+            <i data-lucide="look-up" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+
+          <!-- Notifications live in a floating trigger below the nav bar.
+               Settings stays reachable from the account menu on the brand
+               mark and from the command palette. -->
+
+          <div id="nav-user" class="flex items-center">
+            <div id="nav-user" aria-hidden="true">
+              <div class="avatar-skeleton"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-progress"></div>
+    </header>
+
+    <div id="nav-notifications-container" class="nav-notifications-float is-hidden">
+      <button
+        type="button"
+        class="nav-icon-btn nav-notifications-trigger"
+        id="nav-notifications-btn"
+        title="Chronicle Notices"
+        aria-label="Chronicle Notices"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="nav-notifications-popover"
+      >
+        <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+        <span id="nav-notifications-badge" class="nav-notifications-badge hidden"></span>
+      </button>
+      <div
+        id="nav-notifications-popover"
+        class="nav-notifications-popover hidden"
+        role="dialog"
+        aria-label="Notifications"
+      >
+        <div class="nav-notifications-popover__header">
+          <div class="nav-notifications-popover__title-wrap">
+            <i data-lucide="bell" class="nav-notifications-popover__icon" aria-hidden="true"></i>
+            <h3 class="nav-notifications-popover__title">Chronicle Notices</h3>
+          </div>
+          <button
+            type="button"
+            id="nav-notifications-mark-read"
+            class="nav-notifications-popover__mark-read"
+          >
+            Mark read
+          </button>
+        </div>
+        <div id="nav-notifications-list" class="nav-notifications-list">
+          <div class="nav-notifications-empty">No notices in the archive</div>
+        </div>
+      </div>
+    </div>
+    <!-- shell:top:end -->
+
+    <!-- shell:bottom:start -->
+    <div id="app-dock">
+      <nav class="mobile-dock" aria-label="Quick navigation">
+        <a href="/index.html" class="mobile-dock__item" aria-label="Home">
+          <div class="mobile-dock__icon-wrap">
+            <i data-lucide="home" class="mobile-dock__icon" aria-hidden="true"></i>
+          </div>
+          <span class="mobile-dock__label">Home</span>
+        </a>
+        <a href="/library.html" class="mobile-dock__item" aria-label="Library">
+          <div class="mobile-dock__icon-wrap">
+            <i data-lucide="book-open" class="mobile-dock__icon" aria-hidden="true"></i>
+          </div>
+          <span class="mobile-dock__label">Library</span>
+        </a>
+        <a href="/shelf.html" class="mobile-dock__item" aria-label="Shelf">
+          <div class="mobile-dock__icon-wrap">
+            <i data-lucide="bookmark" class="mobile-dock__icon" aria-hidden="true"></i>
+          </div>
+          <span class="mobile-dock__label">Shelf</span>
+        </a>
+      </nav>
+    </div>
+
+    <div
+      class="command-overlay"
+      id="nav-command-palette"
+      hidden
+      aria-hidden="true"
+      role="presentation"
+    >
+      <div class="command-backdrop" data-command-close aria-hidden="true"></div>
+
+      <section
+        class="command-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nav-command-title"
+      >
+        <h2 id="nav-command-title" class="command-title">Quick tools</h2>
+
+        <div class="command-search" role="search">
+          <div class="command-search__icon-wrap" aria-hidden="true">
+            <i data-lucide="look-up" class="command-search__icon"></i>
+          </div>
+          <input
+            id="nav-command-input"
+            class="command-input"
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-haspopup="listbox"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Look up a page, theme, or action…"
+            aria-label="Look up pages, themes, and actions"
+            aria-autocomplete="list"
+            aria-controls="nav-command-list"
+          />
+          <button
+            type="button"
+            class="command-search__clear"
+            id="nav-command-clear"
+            aria-label="Clear look-up query"
+            tabindex="-1"
+            hidden
+          >
+            <i data-lucide="x" class="command-search__clear-icon" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="command-close"
+            id="nav-command-close"
+            aria-label="Close quick tools (Escape)"
+          >
+            <span class="command-close__kbd" aria-hidden="true">Esc</span>
+            <i data-lucide="x" class="command-close__icon" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div
+          class="command-list"
+          id="nav-command-list"
+          role="listbox"
+          aria-label="Available pages and actions"
+        ></div>
+
+        <div class="command-footer" aria-hidden="true">
+          <div class="command-footer__hints">
+            <span class="command-footer__hint">
+              <kbd>↑</kbd><kbd>↓</kbd> <span>Navigate</span>
+            </span>
+            <span class="command-footer__hint"> <kbd>↵</kbd> <span>Select</span> </span>
+            <span class="command-footer__hint"> <kbd>Esc</kbd> <span>Close</span> </span>
+          </div>
+          <div class="command-footer__brand">
+            <i data-lucide="sparkles" class="command-footer__brand-icon"></i>
+            <span>TaleTranscend</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div
+      id="mythic-toast-hub"
+      class="toast-region"
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+    ></div>
+    <!-- shell:bottom:end -->
+  </body>
+</html>

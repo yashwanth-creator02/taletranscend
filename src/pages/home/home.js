@@ -7,7 +7,7 @@ import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/home.css';
 
-import { initNav } from '@ui/components/nav/nav.js';
+import { hydrateNav } from '@ui/components/nav/nav.js';
 import {
   navigateTo,
   initPageReveal,
@@ -28,7 +28,7 @@ import { initFooterTheme } from '@ui/components/footerTheme.js';
 const log = createLogger('Home');
 
 initPageReveal();
-initNav();
+hydrateNav();
 
 let _resizeBound = false;
 let _cachedTrendingTales = [];

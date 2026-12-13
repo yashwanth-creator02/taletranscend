@@ -9,7 +9,7 @@ import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/toc.css';
 
-import { initNav } from '@ui/components/nav/nav.js';
+import { hydrateNav } from '@ui/components/nav/nav.js';
 import { initIcons } from '@ui/icons.js';
 import { getTales } from '@services/index.js';
 import {
@@ -40,7 +40,7 @@ export async function initTOCPage() {
  */
 async function initTOC() {
   log.info('Initializing Table of Contents page');
-  initNav();
+  hydrateNav();
   initIcons();
 
   try {

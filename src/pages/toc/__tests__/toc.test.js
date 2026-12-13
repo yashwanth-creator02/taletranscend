@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as services from '@services/index.js';
 
 vi.mock('@ui/components/nav/nav.js', () => ({
-  initNav: vi.fn(),
+  hydrateNav: vi.fn(),
 }));
 
 vi.mock('@ui/icons.js', () => ({

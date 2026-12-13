@@ -22,6 +22,7 @@ import { fileURLToPath } from 'url';
 import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
+import { shellTemplatePlugin } from './scripts/vite-plugin-shell-template.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -157,6 +158,7 @@ export default defineConfig({
 
   plugins: [
     hierarchicalRoutesPlugin(),
+    shellTemplatePlugin(),
     tailwindcss(),
 
     VitePWA({

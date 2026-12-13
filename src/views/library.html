@@ -151,17 +151,7 @@
   <body
     class="antialiased selection:bg-accent-active page-fade-in flex flex-col h-screen overflow-hidden"
   >
-    <!-- App Boot Curtain (Prevents FOUC on slower networks) -->
-    <div id="app-boot-curtain" aria-hidden="true">
-      <div class="boot-crest">
-        <img src="/logo.png" alt="" width="26" height="26" class="object-contain" />
-      </div>
-    </div>
-
-    <a class="skip-link" href="#library-main">Skip to content</a>
-    <!-- Global Atmosphere -->
-    <div class="atmosphere-base"></div>
-    <div class="particle-field"></div>
+    <!-- Shared chrome is inlined from src/views/shell.html at build time. -->
 
     <!-- Main Layout -->
     <main id="main-content" class="library-layout flex-1 overflow-hidden" tabindex="-1">

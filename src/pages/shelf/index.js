@@ -12,5 +12,5 @@ export {
   applyAndRender,
 } from './content.js';
 export { initShelfInteractions } from './interactions.js';
-export { initNav } from '@ui/components/nav/nav.js';
+export { hydrateNav } from '@ui/components/nav/nav.js';
 export { initIcons } from '@ui/icons.js';

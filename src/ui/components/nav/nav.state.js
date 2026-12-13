@@ -17,6 +17,7 @@
  * @property {number | null}                       dropdownHideTimer - Pending setTimeout id for the account dropdown's exit animation.
  * @property {(() => void) | null}                 scrollCleanup     - Cleanup function returned by initScrollBehavior.
  * @property {(() => void) | null}                 unsubscribeAuth   - Firebase onAuthStateChanged unsubscribe function.
+ * @property {boolean}                             hydrated          - Whether the template shell has been wired up.
  */
 
 /** @type {NavState} */
@@ -29,4 +30,5 @@ export const navState = {
   dropdownHideTimer: null,
   scrollCleanup: null,
   unsubscribeAuth: null,
+  hydrated: false,
 };
