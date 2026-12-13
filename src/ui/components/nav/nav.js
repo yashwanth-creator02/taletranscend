@@ -68,7 +68,6 @@ export function hydrateNav() {
   }
 
   log.info('Hydrating Navigation');
-  navState.hydrated = true;
 
   updateNavActiveLinks(window.location.href);
   renderIcons();
@@ -76,6 +75,10 @@ export function hydrateNav() {
 
   navState.unsubscribeAuth?.();
   navState.unsubscribeAuth = onAuthStateChanged(auth, updateNavUser);
+
+  // Only once every step above has run: a throw midway must leave the shell
+  // retryable rather than permanently half-wired.
+  navState.hydrated = true;
 }
 
 /**

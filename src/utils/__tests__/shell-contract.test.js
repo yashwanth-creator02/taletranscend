@@ -108,6 +108,16 @@ describe('shell pages do not own chrome', () => {
       expect(html).not.toMatch(/initNav\s*\(/);
     });
   }
+
+  // The mount call lives in page JS, not in the view markup.
+  for (const entry of ['home/home.js', 'library/library.js', 'toc/toc.js']) {
+    it(`${entry} hydrates and never builds the shell`, () => {
+      const js = readFileSync(join(process.cwd(), 'src/pages', entry), 'utf8');
+      expect(js).toContain('hydrateNav()');
+      expect(js).not.toMatch(/\binitNav\s*\(/);
+      expect(js).not.toMatch(/\bbuildNav\s*\(/);
+    });
+  }
 });
 
 describe('boot curtain gate', () => {

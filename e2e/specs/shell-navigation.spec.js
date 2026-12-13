@@ -37,9 +37,24 @@ test.describe('shell soft navigation', () => {
     await expect(page.locator('#app-dock')).toHaveCount(1);
     await expect(page.locator('main#main-content')).toHaveCount(1);
 
+    // The swap replaces every node inside main, so the returned page has to
+    // re-render itself: cards, not skeletons, and the era bar rebuilt.
+    await expect(page.locator('#cards-grid .tale-card:not(.animate-pulse)').first()).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator('#cards-grid .animate-pulse')).toHaveCount(0);
+    await expect(page.locator('#era-filter-bar [data-era]').first()).toBeVisible();
+
     await page.click('#app-nav a[href="/index.html"]');
     await page.waitForURL(/index\.html$/);
     expect(await page.evaluate(() => window.__shellMarker)).toBe('kept');
+
+    // And the return trip back to Library repeats the soft path.
+    await page.click('#app-nav a[href="/library.html"]');
+    await page.waitForURL('**/library.html');
+    await expect(page.locator('#cards-grid .tale-card:not(.animate-pulse)').first()).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test('drops the shell when a dock link leaves for a standalone page', async ({ page }) => {

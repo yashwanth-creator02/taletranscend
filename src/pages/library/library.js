@@ -34,13 +34,18 @@ log.debug('Module initialized');
 let initialLoadPromise = null;
 
 export async function initLibraryPage() {
+  // A soft return swaps the whole main element, so every node below - grid, era
+  // bar, pagination - is fresh DOM: nothing memoised about the first load is
+  // still on screen.
+  const isReentry = Boolean(initialLoadPromise);
+
   setupSidebarToggle();
   setupSearch();
   setupToneFilter();
   setupLengthFilter();
   setupSidebarFilter();
 
-  showGridSkeleton();
+  if (!isReentry) showGridSkeleton();
 
   initIcons();
   setupPagination();
@@ -81,6 +86,15 @@ export async function initLibraryPage() {
         readyReveal();
       }
     })();
+  } else {
+    // Re-render from the tales already in memory instead of returning the
+    // resolved first-load promise and leaving the swapped grid on skeletons.
+    setupEraFilter(libraryState.allTales);
+    libraryState.eraChipsBuilt = true;
+    await applyAllFilters({ showSkeleton: false });
+    updatePaginationUI();
+    readyReveal();
+    initIcons();
   }
 
   return initialLoadPromise;

@@ -24,6 +24,9 @@ export function extractSegment(template, [start, end]) {
   if (from === -1 || to === -1 || to < from) {
     throw new Error(`shell.html is missing the ${start} / ${end} marker pair`);
   }
+  if (template.indexOf(start, from + 1) !== -1 || template.indexOf(end, to + 1) !== -1) {
+    throw new Error(`shell.html repeats the ${start} / ${end} marker pair`);
+  }
   return template.slice(from + start.length, to).trim();
 }
 

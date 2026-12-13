@@ -52,16 +52,17 @@ There are two kinds of page, and the difference is code, not convention.
 | **Standalone** | every other view (profile, shelf, tale, reader, settings, login, contribution, error pages) | None. Each carries its own header and `.btn-back-pill` back control.    |
 
 The shell's markup lives in exactly one file, `src/views/shell.html`, between
-`<!-- shell:start -->` / `<!-- shell:end -->` (body chrome) and
+`<!-- shell:top:start -->` / `<!-- shell:top:end -->` and
+`<!-- shell:bottom:start -->` / `<!-- shell:bottom:end -->` (body chrome) and
 `<!-- shell-head:start -->` / `<!-- shell-head:end -->` (the boot-curtain gate).
 A Vite `transformIndexHtml` plugin (`scripts/vite-plugin-shell-template.mjs`)
 inlines both segments into the shell pages at dev and build time. Consequences:
 
 - A page view must never contain `#app-nav`, `#app-dock`, the boot curtain, the
   skip link, the atmosphere, the toast hub or the command palette, and must
-  never call `initNav()`. `initNav()` no longer exists.
-- Page code calls `hydrateNav()` (from `src/pages/{page}/index.js`) after theme
-  init. It wires listeners, icons and auth onto the template's markup and is a
+  never call `initNav()`. `initNav()` no longer exists; the shell is in the HTML.
+- Page code calls `hydrateNav()` after theme
+  init (in `home/home.js`, `library/library.js` and `toc/toc.js`). It wires listeners, icons and auth onto the template's markup and is a
   no-op the second time, which is what makes the toc page's re-init safe.
 - Every shell page has exactly one `<main id="main-content">`. The soft-navigation
   router (`src/utils/router.js`) swaps that element's `className` and `innerHTML`

@@ -9,7 +9,6 @@ import {
   buildGuestUser,
   buildCommandItem,
   buildCommandPalette,
-  buildNotifications,
 } from '../nav.templates.js';
 import { PRIMARY_LINKS, DOCK_ITEMS, USER_LINKS } from '../nav.config.js';
 
@@ -134,21 +133,6 @@ describe('Nav Templates', () => {
     });
   });
 
-  describe('buildNotifications', () => {
-    it('renders a hidden floating trigger with its drawer wired up', () => {
-      const html = buildNotifications();
-      expect(html).toContain('id="nav-notifications-container"');
-      expect(html).toContain('nav-notifications-float is-hidden');
-      expect(html).toContain('id="nav-notifications-btn"');
-      expect(html).toContain('nav-icon-btn nav-notifications-trigger');
-      expect(html).toContain('aria-haspopup="dialog"');
-      expect(html).toContain('aria-controls="nav-notifications-popover"');
-      expect(html).toContain('id="nav-notifications-popover"');
-      expect(html).toContain('id="nav-notifications-list"');
-      expect(html).toContain('id="nav-notifications-mark-read"');
-    });
-  });
-
   // The header and dock markup is static now; these assertions keep the two
   // copies from drifting apart (nav.config drives nothing else at build time).
   describe('shell.html template', () => {
@@ -193,6 +177,18 @@ describe('Nav Templates', () => {
       expect(header).not.toContain('id="nav-notifications-container"');
       expect(header).not.toContain('id="nav-notifications-btn"');
       expect(html).toContain('id="nav-notifications-btn"');
+    });
+
+    it('renders a hidden floating trigger with its drawer wired up', () => {
+      expect(html).toContain('id="nav-notifications-container"');
+      expect(html).toContain('nav-notifications-float is-hidden');
+      expect(html).toContain('id="nav-notifications-btn"');
+      expect(html).toContain('nav-icon-btn nav-notifications-trigger');
+      expect(html).toContain('aria-haspopup="dialog"');
+      expect(html).toContain('aria-controls="nav-notifications-popover"');
+      expect(html).toContain('id="nav-notifications-popover"');
+      expect(html).toContain('id="nav-notifications-list"');
+      expect(html).toContain('id="nav-notifications-mark-read"');
     });
 
     it('keeps the command palette out of the header', () => {

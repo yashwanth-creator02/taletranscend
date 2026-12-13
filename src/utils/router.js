@@ -4,7 +4,7 @@
 //
 // Behavior:
 // - Small Change: Swaps only the respective content container (<main id="main-content">)
-//   between compatible app shell routes (Home, Library, Profile, TOC).
+//   between compatible app shell routes (Home, Library, TOC).
 //   Stylesheets and JS modules are preloaded BEFORE the swap so that no unstyled
 //   layout flashes (such as full-screen sidebars) ever occur.
 // - Large Change: Falls back to a clean full browser navigation with smooth fade
