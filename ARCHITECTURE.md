@@ -2,7 +2,7 @@
 
 ## Overview
 
-TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScript and Firebase. Each page is an independent HTML file with its own entry point, bundled by Vite. This approach keeps the bundle size small and avoids the complexity of a client-side router.
+TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScript and Firebase. Each page is an independent HTML file with its own entry point, bundled by Vite. This approach keeps the bundle size small and avoids the complexity of a full client-side router; the only client-side navigation is a narrow soft-navigation pass between the three shell pages (`src/utils/router.js`, `softNavigate`), which swaps `<main id="main-content">` while the shared chrome stays put.
 
 ## Data Flow
 
@@ -19,7 +19,7 @@ TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScrip
 ### Why MPA instead of SPA?
 
 - **Simpler mental model:** Each page loads only what it needs, reducing initial payload.
-- **No router complexity:** Standard browser navigation handles page transitions.
+- **No router complexity:** Standard browser navigation handles page transitions. The one exception is a soft-navigation pass between shell pages that reuses the mounted chrome; it only runs once a page has been visited in the session, and every standalone page is always a full load.
 - **SEO & Performance:** Better standard SEO for public tale pages and fast first-contentful paint.
 - **Auth Persistence:** Firebase Auth naturally persists across standard page navigations.
 
@@ -239,7 +239,11 @@ TaleTranscend features three global interface themes configured in `src/assets/c
 2. **Midnight Dark (`dark`)**: High-contrast charcoal obsidian theme (`#0b0d13`) with electric indigo highlights and silver typography.
 3. **Illuminated Light (`light`)**: Authentic mythic archival parchment theme (`#f7f5f0`) with ivory surfaces, warm slate borders, and imperial dark slate ink typography.
 
-All 11 HTML entry points employ a synchronous `<head>` script and critical anti-FOUC gate `<style>` block to eliminate visual flash during boot. Theme changes in Settings synchronize across active tabs via the `storage` event.
+Every HTML entry point (21, listed in `PAGES` in `vite.config.js`) employs a synchronous `<head>` script to eliminate visual flash during boot. On the three shell pages the critical anti-FOUC gate `<style>` block, its 1.5 s fallback and its `<noscript>` twin come from the `shell-head:*` segment of `src/views/shell.html`, injected into `<head>` by `scripts/vite-plugin-shell-template.mjs`; every other page carries its own copy. Theme changes in Settings synchronize across active tabs via the `storage` event.
+
+### Shared chrome template
+
+The header, mobile dock, notifications trigger, command palette, toast hub, skip link, atmosphere and boot curtain are defined once, in `src/views/shell.html`. A Vite `transformIndexHtml` plugin inlines the `shell:*` and `shell-head:*` segments into `index.html`, `library.html` and `toc.html` at dev and build time; those views contain only `<main id="main-content">` and their own page assets. `hydrateNav()` in `src/ui/components/nav/nav.js` attaches behaviour to the already-rendered markup instead of injecting it, so the chrome is in the first paint and persists across the shell-to-shell soft-navigation pass. Profile, shelf, tale, reader, settings, login, contribution and the error pages are standalone: they own their chrome and always load as full documents. `src/utils/__tests__/shell-contract.test.js` enforces the contract.
 
 ## Security Model
 

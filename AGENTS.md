@@ -4,7 +4,7 @@ This document provides high-signal instructions for agent sessions to quickly un
 
 ## Project Overview
 
-- **Architecture**: Multi-Page Application (MPA) using Vanilla JavaScript (ES2022 modules), Tailwind CSS, and Vite. No client-side SPA router.
+- **Architecture**: Multi-Page Application (MPA) using Vanilla JavaScript (ES2022 modules), Tailwind CSS, and Vite. No full client-side SPA router; the only soft navigation is between the three shell pages, which share chrome inlined from `src/views/shell.html`.
 - **Backend**: Firebase (Firestore, Anonymous Auth).
 - **State Management**: Uses a global mutable singleton (`appState`) and page-local state objects with direct DOM manipulation.
 - **Image Storage**: Cover images currently use external URLs.
