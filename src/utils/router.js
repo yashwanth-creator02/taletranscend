@@ -351,6 +351,9 @@ export async function softNavigate(targetUrl, { isPopState = false, forceReload 
 
       // 7. Update active nav states
       updateNavActiveLinks(fullTargetUrl);
+
+      // 8. Record the visit so the return trip is soft too
+      cacheService.markPageVisited(fullTargetUrl);
     };
 
     // Use modern View Transitions API if supported and user prefers standard motion
@@ -390,6 +393,9 @@ export function initRouter() {
   if (typeof window === 'undefined' || _routerInitialized) return;
   _routerInitialized = true;
   _lastRenderedUrl = window.location.href;
+  // Nothing else records a visit, so without this every soft-vs-full decision
+  // reads "first visit" and the session never soft-navigates.
+  cacheService.markPageVisited(window.location.href);
 
   log.info('Initializing router click interception & prefetching');
 

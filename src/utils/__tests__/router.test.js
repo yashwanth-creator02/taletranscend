@@ -33,6 +33,21 @@ describe('Router & Soft Navigation', () => {
     `;
   });
 
+  describe('session visit tracking', () => {
+    // Nothing else records visits: without this call every soft-vs-full decision
+    // reads "first visit" and the shell is reloaded on every navigation.
+    it('records the page it initializes on', async () => {
+      vi.resetModules();
+      const fresh = await import('../router.js');
+      const { cacheService: freshCache } = await import('@services/index.js');
+      freshCache.enableForTests();
+
+      fresh.initRouter();
+
+      expect(freshCache.isFirstVisit(window.location.href)).toBe(false);
+    });
+  });
+
   describe('isStandalonePage', () => {
     it('identifies standalone views correctly', () => {
       expect(isStandalonePage('/reader.html')).toBe(true);
