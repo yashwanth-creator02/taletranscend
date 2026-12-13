@@ -636,7 +636,7 @@
 
 /* ── Mobile Bottom Dock ──────────────────────────────────────────── */
 
-#mobile-dock-container {
+#app-dock {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -656,14 +656,14 @@
 }
 
 @media (min-width: 1024px) {
-  #mobile-dock-container {
+  #app-dock {
     display: none;
   }
 }
 
 /* Hide mobile dock & scroll-to-top when library sidebar drawer is active */
-body.has-sidebar-open #mobile-dock-container,
-body:has(#sidebar.sidebar--mobile-open) #mobile-dock-container {
+body.has-sidebar-open #app-dock,
+body:has(#sidebar.sidebar--mobile-open) #app-dock {
   opacity: 0 !important;
   pointer-events: none !important;
   visibility: hidden !important;
@@ -1317,7 +1317,7 @@ body:has(#sidebar.sidebar--mobile-open) .scroll-to-top {
 
 @media (max-width: 640px) {
   /* Hide mobile dock while command palette is active to eliminate background clutter */
-  body:has(#nav-command-palette:not([hidden])) #mobile-dock-container {
+  body:has(#nav-command-palette:not([hidden])) #app-dock {
     opacity: 0;
     pointer-events: none;
     visibility: hidden;

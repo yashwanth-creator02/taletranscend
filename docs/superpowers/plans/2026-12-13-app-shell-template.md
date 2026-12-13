@@ -369,7 +369,8 @@ Run: `git --no-pager diff --no-index --word-diff=porcelain <(sed -n '63,148p' sr
 it.each(['index', 'library', 'toc'])('%s.html no longer carries its own head gate', (name) => {
   const html = readFileSync(`src/views/${name}.html`, 'utf8');
   expect(html).not.toContain('Critical Anti-FOUC Gate');
-  expect(html).not.toContain('data-app-theme');
+  expect(html).not.toContain('#app-boot-curtain {');
+  expect(html).not.toContain('boot-pulse');
 });
 it('shell.html carries exactly one head gate segment', () => {
   const tpl = readFileSync('src/views/shell.html', 'utf8');

@@ -22,7 +22,7 @@ describe('Router & Soft Navigation', () => {
         <a href="/library.html" class="nav-link">Library</a>
         <a href="/shelf.html" class="nav-link">Shelf</a>
       </div>
-      <div id="mobile-dock-container">
+      <div id="app-dock">
         <a href="/index.html" class="mobile-dock__item mobile-dock__item--active">Home</a>
         <a href="/library.html" class="mobile-dock__item">Library</a>
       </div>
@@ -106,8 +106,8 @@ describe('Router & Soft Navigation', () => {
 
       const homeLink = document.querySelector('#app-nav a[href="/index.html"]');
       const libLink = document.querySelector('#app-nav a[href="/library.html"]');
-      const homeDock = document.querySelector('#mobile-dock-container a[href="/index.html"]');
-      const libDock = document.querySelector('#mobile-dock-container a[href="/library.html"]');
+      const homeDock = document.querySelector('#app-dock a[href="/index.html"]');
+      const libDock = document.querySelector('#app-dock a[href="/library.html"]');
 
       expect(homeLink?.classList.contains('nav-link--active')).toBe(false);
       expect(libLink?.classList.contains('nav-link--active')).toBe(true);

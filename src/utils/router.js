@@ -99,7 +99,7 @@ export function updateNavActiveLinks(targetUrl) {
   });
 
   // Mobile dock links
-  document.querySelectorAll('#mobile-dock-container .mobile-dock__item').forEach((item) => {
+  document.querySelectorAll('#app-dock .mobile-dock__item').forEach((item) => {
     const href = item.getAttribute('href') || '';
     const isMatch =
       href.includes(activeFilename) ||

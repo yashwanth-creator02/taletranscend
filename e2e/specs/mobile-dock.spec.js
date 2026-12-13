@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 async function gotoDock(page, route) {
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await page
-    .locator('#mobile-dock-container .mobile-dock__item')
+    .locator('#app-dock .mobile-dock__item')
     .first()
     .waitFor({ state: 'visible', timeout: 30000 });
 }
@@ -37,7 +37,7 @@ test.describe('mobile dock', () => {
   test('carries only Home, Library, and Shelf', async ({ page }) => {
     await gotoDock(page, '/index.html');
 
-    const items = page.locator('#mobile-dock-container .mobile-dock__item');
+    const items = page.locator('#app-dock .mobile-dock__item');
     await expect(items).toHaveCount(3);
     await expect(items).toHaveText(['Home', 'Library', 'Shelf']);
     expect(await items.evaluateAll((els) => els.map((el) => el.getAttribute('href')))).toEqual([
@@ -46,20 +46,20 @@ test.describe('mobile dock', () => {
       '/shelf.html',
     ]);
 
-    const dockText = await page.locator('#mobile-dock-container').textContent();
+    const dockText = await page.locator('#app-dock').textContent();
     expect(dockText).not.toMatch(/Write|Profile|Sign In/);
   });
 
   test('marks the current page as the only active tab', async ({ page }) => {
     await gotoDock(page, '/library.html');
 
-    const active = page.locator('#mobile-dock-container .mobile-dock__item--active');
+    const active = page.locator('#app-dock .mobile-dock__item--active');
     await expect(active).toHaveCount(1);
     await expect(active).toHaveAttribute('aria-label', 'Library');
     await expect(active).toHaveAttribute('aria-current', 'page');
 
     const currentMarks = await page
-      .locator('#mobile-dock-container .mobile-dock__item[aria-current="page"]')
+      .locator('#app-dock .mobile-dock__item[aria-current="page"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
     expect(currentMarks).toEqual(['Library']);
 
@@ -89,14 +89,12 @@ test.describe('mobile dock', () => {
   test('keeps 44px touch targets inside the viewport', async ({ page }) => {
     await gotoDock(page, '/index.html');
 
-    const boxes = await page
-      .locator('#mobile-dock-container .mobile-dock__item')
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const rect = el.getBoundingClientRect();
-          return { width: rect.width, height: rect.height, left: rect.left, right: rect.right };
-        })
-      );
+    const boxes = await page.locator('#app-dock .mobile-dock__item').evaluateAll((els) =>
+      els.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { width: rect.width, height: rect.height, left: rect.left, right: rect.right };
+      })
+    );
 
     expect(boxes).toHaveLength(3);
     for (const box of boxes) {

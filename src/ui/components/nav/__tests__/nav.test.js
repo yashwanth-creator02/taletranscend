@@ -32,7 +32,7 @@ describe('Nav Registry', () => {
   it('initNav injects header and dock into body', () => {
     initNav();
     expect(document.getElementById('app-nav')).toBeTruthy();
-    expect(document.getElementById('mobile-dock-container')).toBeTruthy();
+    expect(document.getElementById('app-dock')).toBeTruthy();
     expect(onAuthStateChanged).toHaveBeenCalled();
   });
 

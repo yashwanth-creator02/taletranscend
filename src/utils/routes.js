@@ -4,7 +4,7 @@
 // Defines application shells, view mapping, lifecycle loaders, and compatibility.
 //
 // Shells:
-// - 'app': Core browsing pages that share #app-nav and #mobile-dock-container (Home, Library, Profile, TOC).
+// - 'app': Core browsing pages that share #app-nav and #app-dock (Home, Library, TOC).
 //   Eligible for instant, seamless div soft-navigation on repeat visits.
 // - 'standalone': Dedicated immersive layouts with custom headers, floating docks, or full-viewport canvas
 //   (Shelf, Tale Detail, Contribution Studio, Reader, Login, 404).

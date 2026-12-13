@@ -216,7 +216,7 @@ describe('Nav Templates', () => {
       const { headerHtml, dockHtml, paletteHtml } = buildNav();
       expect(headerHtml).not.toContain('id="nav-command-palette"');
       expect(paletteHtml).toContain('id="nav-command-palette"');
-      expect(dockHtml).toContain('id="mobile-dock-container"');
+      expect(dockHtml).toContain('id="app-dock"');
     });
 
     it('renders the brand mark anchor with a standalone wordmark home link', () => {

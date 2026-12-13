@@ -82,9 +82,9 @@ Fixed-position modal overlays (such as the Quick Navigation Command Palette `.co
 
 - **CSS Containing Block Trap**: Per CSS specifications, applying `backdrop-filter: blur(...)`, `transform`, `filter`, or `perspective` to an ancestor container (such as `<header id="app-nav" class="app-nav">`) causes that ancestor to act as the containing block for all `position: fixed` descendants.
 - **Trap Consequence**: If `#nav-command-palette` is nested inside `<header id="app-nav">`, `.command-overlay` (`inset: 0`) is trapped within the header's bounds (~64px height), leaving the entire remainder of the viewport (sidebars, repository grids, content) unshaded and unblurred.
-- **Rule**: All viewport-spanning modal overlays, palettes, and backdrop scrims (`#nav-command-palette`, `#mobile-dock-container`, dialogs) MUST be mounted directly to `document.body` (`insertAdjacentHTML('beforeend', ...)`).
+- **Rule**: All viewport-spanning modal overlays, palettes, and backdrop scrims (`#nav-command-palette`, `#app-dock`, dialogs) MUST be mounted directly to `document.body` (`insertAdjacentHTML('beforeend', ...)`).
 - **Template Separation**: `buildNav()` in `src/ui/components/nav/nav.templates.js` must return distinct HTML fragments: `{ headerHtml, dockHtml, alertsHtml, paletteHtml }`.
-- **Teardown**: `destroyNav()` in `src/ui/components/nav/nav.js` must cleanly remove all mounted body nodes: `document.getElementById('nav-command-palette')?.remove()`, `document.getElementById('mobile-dock-container')?.remove()`, `document.getElementById('nav-notifications-container')?.remove()`.
+- **Teardown**: `destroyNav()` in `src/ui/components/nav/nav.js` must cleanly remove all mounted body nodes: `document.getElementById('nav-command-palette')?.remove()`, `document.getElementById('app-dock')?.remove()`, `document.getElementById('nav-notifications-container')?.remove()`.
 
 ### 6. Lookup-Style Command Palette & Page Back Navigation
 
@@ -109,10 +109,10 @@ The header brand block splits into three roles; keep them from re-merging:
 ### 8. Mobile Bottom Dock
 
 - **Three Destinations Only**: `DOCK_ITEMS` in `nav.config.js` is Home, Library, Shelf. Write stays a desktop primary link and palette command, and Profile is the header avatar, so neither belongs in the dock. `buildMobileDock(current)` is auth-independent and takes no user argument; `updateNavUser()` must not rebuild the dock.
-- **Active Sync**: `updateNavActiveLinks()` in `src/utils/router.js` selects `#mobile-dock-container .mobile-dock__item` and toggles `mobile-dock__item--active` plus `aria-current="page"`. Keep the class names in step with `buildDockItem()` - the retired `.dock-item` selector silently matched nothing.
+- **Active Sync**: `updateNavActiveLinks()` in `src/utils/router.js` selects `#app-dock .mobile-dock__item` and toggles `mobile-dock__item--active` plus `aria-current="page"`. Keep the class names in step with `buildDockItem()` - the retired `.dock-item` selector silently matched nothing.
 - **Chrome**: The dock is a floating rectangular bar (`--radius-lg`), theme-aware translucent `--bg-overlay-rgb` fill with backdrop blur, a hairline border, and a restrained shadow. It must not regress to a 9999px pill, gradient shimmer, glow, or pulsing dot. The active tab is an accent-tinted 28px icon plate plus a 2px accent rule at the item's bottom edge; labels are 9px uppercase.
 - **Targets & Fit**: The bar is 58px tall and each item fills the 56px content box, clearing the 44px touch target. It grows with the label under text scaling (`min-height`, not a fixed height). The bar caps at `min(344px, calc(100vw - 24px))` and sits above `env(safe-area-inset-bottom)`, so it fits a 390px viewport without horizontal overflow.
-- **Shelf Page Exception**: `src/assets/css/pages/shelf.css` hides `#mobile-dock-container` on `body.page-shelf` because the vault page ships its own sticky header and Back control. The Shelf dock item still routes there; do not remove that hide rule without redesigning the shelf header.
+- **Shelf Page Exception**: `src/assets/css/pages/shelf.css` hides `#app-dock` on `body.page-shelf` because the vault page ships its own sticky header and Back control. The Shelf dock item still routes there; do not remove that hide rule without redesigning the shelf header.
 
 ### 9. Static Error Pages & Failure Routing
 

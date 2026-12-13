@@ -69,7 +69,7 @@ describe('Nav Interactions', () => {
         <button id="nav-menu-btn" aria-expanded="false"></button>
         <div id="user-dropdown" hidden></div>
         <div id="nav-user"></div>
-        <div id="mobile-dock-container"></div>
+        <div id="app-dock"></div>
         <button id="nav-command-button"></button>
         <input id="nav-command-input" />
         <button id="btn-upgrade-account"></button>

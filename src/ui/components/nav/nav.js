@@ -55,7 +55,7 @@ export function initNav() {
   // Guard: Check if either component is already mounted
   if (
     document.getElementById('app-nav') ||
-    document.getElementById('mobile-dock-container') ||
+    document.getElementById('app-dock') ||
     document.getElementById('nav-command-palette') ||
     document.getElementById('nav-notifications-container')
   )
@@ -113,7 +113,7 @@ export function destroyNav() {
 
   // Remove mounted DOM nodes
   document.getElementById('app-nav')?.remove();
-  document.getElementById('mobile-dock-container')?.remove();
+  document.getElementById('app-dock')?.remove();
   document.getElementById('nav-command-palette')?.remove();
   document.getElementById('nav-notifications-container')?.remove();
 

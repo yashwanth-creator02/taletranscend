@@ -580,7 +580,7 @@ export function buildNav() {
       </header>
     `,
     dockHtml: `
-      <div id="mobile-dock-container">
+      <div id="app-dock">
         ${buildMobileDock(current)}
       </div>
     `,
