@@ -3,7 +3,14 @@
 
 import { readerState } from './state.js';
 import { initIcons } from '@ui/icons.js';
-import { navigateTo, escapeHtml as escapeHtml, taleUrl, readerUrl, createLogger } from '@/utils';
+import {
+  navigateTo,
+  escapeHtml as escapeHtml,
+  taleUrl,
+  readerUrl,
+  createLogger,
+  markNextNavigationBack,
+} from '@/utils';
 
 const log = createLogger('ReaderNavigation');
 
@@ -73,8 +80,35 @@ export function applyNavigation(nav) {
  * Now uses a relative path that works regardless of deployment root.
  */
 export function goBackToTale() {
-  if (readerState.taleId) {
-    navigateTo(taleUrl(readerState.taleId));
+  const taleId = readerState.taleId;
+  // Traversal when the previous entry is this tale page: history.back()
+  // lets direction detection (navigation.activation) drive the slide-out.
+  // Referrer + history length are the available previous-entry evidence,
+  // mirroring safeNavigateBack's guards in src/utils/navigation.ts.
+  if (taleId && typeof document !== 'undefined') {
+    const referrer = document.referrer || '';
+    if (referrer && window.history && window.history.length > 1) {
+      try {
+        const referrerUrl = new URL(referrer, window.location.origin);
+        const destinationUrl = new URL(taleUrl(taleId), window.location.origin);
+        if (
+          referrerUrl.origin === window.location.origin &&
+          referrerUrl.pathname === destinationUrl.pathname
+        ) {
+          window.history.back();
+          return;
+        }
+      } catch {
+        // Malformed referrer: fall through to the marked push below.
+      }
+    }
+  }
+
+  // Push fallback is semantically "back": flag it so the destination
+  // slides out instead of in.
+  markNextNavigationBack();
+  if (taleId) {
+    navigateTo(taleUrl(taleId));
   } else {
     navigateTo('library.html');
   }

@@ -11,6 +11,7 @@ export {
   setupShelfButton,
   setupShareButton,
   setupResonance,
+  setupTaleBackButton,
   initHeaderScroll,
   setupChronicleBatchActions,
   setupInquire,

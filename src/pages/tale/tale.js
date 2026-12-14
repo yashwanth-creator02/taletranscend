@@ -22,6 +22,7 @@ import {
   setupShelfButton,
   setupShareButton,
   setupResonance,
+  setupTaleBackButton,
   initHeaderScroll,
   setupChronicleBatchActions,
   setupInquire,
@@ -133,6 +134,7 @@ export async function initTalePage(authUser = null) {
   setupResumeReading(userId, currentTaleId);
   setupResonance(currentTaleId, tale?.reactionCount ?? 0, isResonated, userId);
   setupInquire(currentTaleId, tale, userId);
+  setupTaleBackButton();
   initHeaderScroll();
 
   // 4. Shelf and share buttons

@@ -381,6 +381,19 @@ export function initNavDirection(): void {
 }
 
 /**
+ * Marks the next navigation as semantically "back" even though it is a push
+ * (see safeNavigateBack's fallback and the reader's goBackToTale).
+ * initNavDirection's pagereveal listener reads and deletes the flag.
+ */
+export function markNextNavigationBack(): void {
+  try {
+    window.sessionStorage.setItem('tt-nav-dir', 'back');
+  } catch {
+    // Storage unavailable; direction falls back to activation/default fade.
+  }
+}
+
+/**
  * Safely navigates back to the originating in-app page, or falls back to home.
  * Prevents navigating back to the login page when the visitor is identified/authenticated,
  * and handles pasted URLs (no in-app history or cross-origin referrer) by routing to home.
@@ -434,11 +447,7 @@ export function safeNavigateBack(fallback = '/index.html'): void {
   // Safe fallback to home or specified destination instead of login.
   // This push is semantically "back", so mark it for initNavDirection:
   // without the flag the destination would slide in forward instead of out.
-  try {
-    window.sessionStorage.setItem('tt-nav-dir', 'back');
-  } catch {
-    // Storage unavailable; direction falls back to activation/default fade.
-  }
+  markNextNavigationBack();
   if (typeof window.location.assign === 'function') {
     window.location.assign(resolvedFallback);
   } else {

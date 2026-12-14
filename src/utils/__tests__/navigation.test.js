@@ -11,6 +11,7 @@ import {
   acknowledgeGate,
   checkNewUserGate,
   safeNavigateBack,
+  markNextNavigationBack,
   HAS_VISITED_KEY,
 } from '../navigation.ts';
 import { initDevMode } from '../dev.utils.ts';
@@ -459,6 +460,12 @@ describe('Navigation Utils', () => {
       expect(historyBackSpy).toHaveBeenCalled();
       expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
       historyBackSpy.mockRestore();
+    });
+
+    it('markNextNavigationBack sets the tt-nav-dir flag', () => {
+      sessionStorage.removeItem('tt-nav-dir');
+      markNextNavigationBack();
+      expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
     });
   });
 });
