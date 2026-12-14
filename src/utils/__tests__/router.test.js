@@ -215,6 +215,55 @@ describe('Router & Soft Navigation', () => {
       expect(window.location.href).toBe(target);
     });
 
+    it('skips the manual fade on full reload when cross-document transitions are supported', async () => {
+      vi.stubGlobal('PageSwapEvent', class PageSwapEvent {});
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn() })
+      );
+      document.body.style.opacity = '';
+      document.body.style.pointerEvents = '';
+
+      const target = `${window.location.origin}/reader.html`;
+      delete window.location;
+      window.location = {
+        href: 'http://localhost:3000/library.html',
+        origin: 'http://localhost:3000',
+        pathname: '/library.html',
+      };
+
+      await softNavigate(target);
+
+      expect(window.location.href).toBe(target);
+      expect(document.body.style.opacity).toBe('');
+      expect(document.body.style.pointerEvents).toBe('');
+    });
+
+    it('keeps the manual fade on full reload when cross-document transitions are unsupported', async () => {
+      // `'PageSwapEvent' in window` is the probe, so the property must be
+      // absent entirely — stubbing it to undefined would still count as present.
+      delete window.PageSwapEvent;
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn() })
+      );
+      document.body.style.opacity = '';
+      document.body.style.pointerEvents = '';
+
+      const target = `${window.location.origin}/reader.html`;
+      delete window.location;
+      window.location = {
+        href: 'http://localhost:3000/library.html',
+        origin: 'http://localhost:3000',
+        pathname: '/library.html',
+      };
+
+      await softNavigate(target);
+
+      expect(document.body.style.opacity).toBe('0');
+      expect(document.body.style.pointerEvents).toBe('none');
+    });
+
     it('initializes router event listeners without error', () => {
       expect(() => initRouter()).not.toThrow();
     });

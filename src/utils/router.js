@@ -119,7 +119,11 @@ let _lastRenderedUrl = typeof window !== 'undefined' ? window.location.href : ''
  * @param {string} targetUrl
  */
 function executeFullReload(targetUrl) {
-  if (typeof document !== 'undefined' && document.body) {
+  // Cross-document View Transitions animate the page swap themselves; the
+  // manual opacity fade would fight them (and base.css opts both documents
+  // in). PageSwapEvent exists only where that API can run.
+  const crossDocumentSupported = typeof window !== 'undefined' && 'PageSwapEvent' in window;
+  if (typeof document !== 'undefined' && document.body && !crossDocumentSupported) {
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;

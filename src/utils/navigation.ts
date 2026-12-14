@@ -273,6 +273,21 @@ export function navigateTo(target: string, delay = 0): void {
     return;
   }
 
+  // Same guard as router.executeFullReload: with cross-document View
+  // Transitions the browser animates the swap, so the manual fade and its
+  // wait would only fight it. delay still applies on this path.
+  const crossDocumentSupported = typeof window !== 'undefined' && 'PageSwapEvent' in window;
+  if (crossDocumentSupported) {
+    if (delay > 0) {
+      window.setTimeout(() => {
+        window.location.href = href;
+      }, delay);
+    } else {
+      window.location.href = href;
+    }
+    return;
+  }
+
   const body = document.body;
   if (body) {
     body.style.transition = `opacity ${TRANSITION_DURATION_MS}ms var(--ease-standard, ease)`;
