@@ -775,6 +775,9 @@ select:focus-visible {
    View Transitions for Instant Soft Navigation
    ══════════════════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
   ::view-transition-old(root) {
     animation: 160ms cubic-bezier(0.4, 0, 0.2, 1) both tt-nav-fade-out;
   }
@@ -795,6 +798,66 @@ select:focus-visible {
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+  /* Forward: new page slides in from the right, above the old page. */
+  html[data-nav-dir='forward'] ::view-transition-new(root) {
+    z-index: 2;
+    animation: 240ms cubic-bezier(0.22, 1, 0.36, 1) both tt-slide-in-right;
+  }
+  html[data-nav-dir='forward'] ::view-transition-old(root) {
+    z-index: 1;
+    animation: 240ms cubic-bezier(0.4, 0, 0.2, 1) both tt-dim-back;
+  }
+  /* Back: old page slides out to the right, above the new page. */
+  html[data-nav-dir='back'] ::view-transition-old(root) {
+    animation: 240ms cubic-bezier(0.4, 0, 0.2, 1) both tt-slide-out-right;
+    z-index: 2;
+  }
+  html[data-nav-dir='back'] ::view-transition-new(root) {
+    animation: 240ms cubic-bezier(0, 0, 0.2, 1) both tt-fade-in-plain;
+    z-index: 1;
+  }
+  @keyframes tt-slide-in-right {
+    from {
+      opacity: 0.6;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes tt-dim-back {
+    to {
+      opacity: 0.6;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes tt-slide-out-right {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0.6;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes tt-fade-in-plain {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @supports (view-transition-name: app-nav) {
+    #app-nav {
+      view-transition-name: app-nav;
+    }
+    #app-dock {
+      view-transition-name: app-dock;
     }
   }
 }
