@@ -42,6 +42,10 @@ import { appState } from '@state/index.js';
 const log = createLogger('TaleArchive');
 
 initPageReveal();
+// Bind the back handler immediately: it only needs the static anchor.
+// Binding it after async data load (see init below) loses the traversal
+// for fast clicks — the raw href push would slide in forward instead.
+setupTaleBackButton();
 log.info('Initializing Tale Archive page');
 
 /* ─────────────────────────────────────────────
@@ -134,7 +138,6 @@ export async function initTalePage(authUser = null) {
   setupResumeReading(userId, currentTaleId);
   setupResonance(currentTaleId, tale?.reactionCount ?? 0, isResonated, userId);
   setupInquire(currentTaleId, tale, userId);
-  setupTaleBackButton();
   initHeaderScroll();
 
   // 4. Shelf and share buttons

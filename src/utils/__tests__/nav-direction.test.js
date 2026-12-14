@@ -70,6 +70,46 @@ describe('initNavDirection pagereveal wiring', () => {
     expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
   });
 
+  it('stamps direction synchronously when pagereveal already fired before init', async () => {
+    // Real browsers fire pagereveal before deferred page modules run, so a
+    // listener-only registration misses it. activation stays readable, so
+    // init must stamp immediately rather than wait for the event.
+    vi.spyOn(window, 'addEventListener').mockImplementation(() => {});
+    Object.defineProperty(window, 'navigation', {
+      value: {
+        activation: { navigationType: 'push', entry: { index: 2 }, from: { index: 1 } },
+      },
+      configurable: true,
+    });
+    const { initNavDirection: init } = await import('../navigation.ts');
+    init();
+    expect(document.documentElement.dataset.navDir).toBe('forward');
+  });
+
+  it('sync stamp consumes the flag and a later pagereveal does not clobber it', async () => {
+    // pagereveal fires before deferred modules run, so init stamps
+    // synchronously and consumes the flag then. A late pagereveal for the
+    // same reveal must not overwrite the flag-derived 'back' with the
+    // activation-derived 'forward'.
+    sessionStorage.setItem('tt-nav-dir', 'back');
+    const handlers = {};
+    vi.spyOn(window, 'addEventListener').mockImplementation((ev, fn) => {
+      handlers[ev] = fn;
+    });
+    Object.defineProperty(window, 'navigation', {
+      value: {
+        activation: { navigationType: 'push', entry: { index: 2 }, from: { index: 1 } },
+      },
+      configurable: true,
+    });
+    const { initNavDirection: init } = await import('../navigation.ts');
+    init();
+    expect(document.documentElement.dataset.navDir).toBe('back');
+    expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
+    handlers['pagereveal']?.(new Event('pagereveal'));
+    expect(document.documentElement.dataset.navDir).toBe('back');
+  });
+
   it('sets nothing when navigation.activation is unavailable', async () => {
     Object.defineProperty(window, 'navigation', { value: undefined, configurable: true });
     const { initNavDirection: init } = await import('../navigation.ts');

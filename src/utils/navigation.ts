@@ -359,25 +359,46 @@ export function initNavDirection(): void {
   if (!('navigationActivation' in window) && !nav?.activation) return;
 
   navDirectionWired = true;
-  window.addEventListener(
-    'pagereveal',
-    () => {
-      let storedFlag: string | null = null;
-      try {
-        storedFlag = window.sessionStorage.getItem('tt-nav-dir');
-        window.sessionStorage.removeItem('tt-nav-dir');
-      } catch {
-        storedFlag = null;
-      }
-      const activation = (window as { navigation?: { activation?: NavActivationLike } }).navigation
-        ?.activation;
-      const direction = getNavDirection(activation, storedFlag);
-      if (direction && typeof document !== 'undefined') {
-        document.documentElement.dataset.navDir = direction;
-      }
-    },
-    { once: true }
-  );
+
+  // Sync stamp: pagereveal fires before deferred page modules run (observed
+  // ~33ms in Chromium, readyState interactive), so a listener registered
+  // here would miss it. activation stays readable after load, so stamp now
+  // from activation + flag, consuming the flag (read once, deleted) exactly
+  // as the pagereveal contract requires.
+  const stamp = (consume: boolean) => {
+    if (typeof document !== 'undefined' && document.documentElement.dataset.navDir) {
+      if (consume) consumeFlag();
+      return;
+    }
+    const activation = (window as { navigation?: { activation?: NavActivationLike } }).navigation
+      ?.activation;
+    const direction = getNavDirection(activation, readFlag());
+    if (consume) consumeFlag();
+    if (direction && typeof document !== 'undefined') {
+      document.documentElement.dataset.navDir = direction;
+    }
+  };
+
+  const readFlag = (): string | null => {
+    try {
+      return window.sessionStorage.getItem('tt-nav-dir');
+    } catch {
+      return null;
+    }
+  };
+
+  const consumeFlag = () => {
+    try {
+      window.sessionStorage.removeItem('tt-nav-dir');
+    } catch {
+      // Ignore storage restrictions.
+    }
+  };
+
+  stamp(true);
+  // Kept for the case init ran before pagereveal, and bfcache restores.
+  // Never clobbers a direction already stamped (see stamp guard).
+  window.addEventListener('pagereveal', () => stamp(true), { once: true });
 }
 
 /**

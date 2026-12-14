@@ -233,6 +233,14 @@ The TaleTranscend brand mark is the mythical golden-trimmed black quill pen enci
 - **Boot Curtain Fallback Window**:
   - Across all 11 HTML entry templates, the hard fallback safety timeout on the boot curtain (`#boot-curtain`) is calibrated to 1500ms (reduced from legacy 3500ms).
   - This ensures users are never blocked by an unresponsive boot scrim during cold loads, network stalls, or slow mobile connections.
+  - Same-origin internal navigations bypass the curtain at `DOMContentLoaded` (head-gate referrer check in every template and in `scripts/generate-error-pages.js`): a cross-document view transition must snapshot real content, not the hidden pre-boot state. Cold loads (typed URL, refresh, external referrer) keep the curtain and the 1500ms fallback unchanged.
+- **Child-Page Layered Transitions (cross-document View Transitions)**:
+  - `base.css` opts every page in with `@view-transition { navigation: auto; }` inside `@media (prefers-reduced-motion: no-preference)`; every entry page loads `base.css` via its page JS, so no HTML change is needed. Under reduced motion the rule does not apply and there is no animation.
+  - Direction is stamped on `<html data-nav-dir>` by `initNavDirection()` in `src/utils/navigation.ts` (called from `initPageReveal()`): `getNavDirection()` compares `navigation.activation` entry indices on traverses, treats push/replace as forward, and lets the `tt-nav-dir` session flag win. The stamp runs synchronously at init because `pagereveal` fires before deferred modules; the flag is consumed (deleted) at stamp time and a late `pagereveal` never clobbers an existing direction.
+  - `tt-nav-dir` is written by `markNextNavigationBack()` (called from `safeNavigateBack`'s `location.assign` fallback and the reader's `goBackToTale` push branch) for pushes that are semantically back (deep links). Real traversals rely on activation indices alone.
+  - Directional keyframes (`tt-slide-in-right`, `tt-dim-back`, `tt-slide-out-right`, `tt-fade-in-plain`, 240ms) live in `base.css` and are scoped to `html[data-nav-dir=forward|back]`; with no direction the default cross-fade applies, so same-document soft navigation (Home/Library/TOC) is unchanged. `router.js` clears `data-nav-dir` before its same-document transition for the same reason.
+  - `#app-nav`/`#app-dock` carry `view-transition-name` (behind `@supports`) on shell pages only, so the chrome does not flicker; child pages never name their headers.
+  - Manual opacity fades (`executeFullReload` in `router.js`, `navigateTo` in `navigation.ts`) are skipped when `'PageSwapEvent' in window`; unsupported browsers keep the original fade and normal loads.
 - **Card Progress Bar Display Rule**:
   - Library cards (`taleCard.js`) and shelf continue-reading rows must only render progress bars and percentage text when `progress > 0`.
   - Unstarted chronicles must never display misleading "PROGRESS 0%" indicators.
