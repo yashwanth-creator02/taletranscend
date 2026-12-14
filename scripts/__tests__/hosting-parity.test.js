@@ -100,3 +100,30 @@ describe('hosting parity', () => {
     }
   });
 });
+
+// Header rules are matched against the request path before rewrites, and a later rule
+// overrides an earlier one for the same key (checked against the live site). HTML must
+// never be cached: a clean URL like /library that keeps Firebase's default 1 h cache
+// serves a page whose hashed assets are gone after the next deploy.
+describe('hosting caching', () => {
+  const cacheControl = (url) => {
+    let value;
+    for (const rule of firebase.headers) {
+      if (!firebaseGlob(rule.source).test(url)) continue;
+      const header = rule.headers.find((h) => h.key === 'Cache-Control');
+      if (header) value = header.value;
+    }
+    return value ?? '';
+  };
+
+  it('revalidates HTML reached through a clean URL or a rewrite', () => {
+    for (const url of ['/', ...Object.keys(EXPECTED)]) {
+      expect(cacheControl(url), url).toBe('no-cache');
+    }
+  });
+
+  it('leaves hashed assets and the service worker cacheable', () => {
+    expect(cacheControl('/assets/vendor-core-abc123.js')).toContain('immutable');
+    expect(cacheControl('/sw.js')).toBe('no-cache');
+  });
+});
