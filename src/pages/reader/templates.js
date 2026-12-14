@@ -122,7 +122,7 @@ export function renderTocPanel(
                     const active = activeSection === s.id;
                     const safeSectionTitle = escapeHtml(s.title);
                     return `
-                  <button class="toc-section-btn ${active ? 'active' : ''} ${s.level === 3 ? 'pl-7' : ''}" data-section-id="${s.id}" type="button">
+                  <button class="toc-section-btn ${active ? 'active' : ''} ${s.level === 3 ? 'pl-7' : ''}" data-section-id="${escapeHtml(s.id)}" type="button">
                     <span class="toc-dot ${active ? 'active' : ''}" style="${active ? 'box-shadow:0 0 10px 1px rgb(var(--reader-accent-rgb) / 0.7)' : ''}"></span>
                     <span class="flex-1 text-xs leading-snug ${s.level === 2 ? 'tracking-wide' : ''}" style="${active ? 'color:var(--reader-accent);font-weight:600' : 'color:var(--reader-secondary)'}">${safeSectionTitle}</span>
                   </button>`;

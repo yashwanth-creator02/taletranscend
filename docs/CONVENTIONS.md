@@ -22,7 +22,7 @@ a file does before you open it.
 
 ## One folder per domain — no flat exceptions
 
-`src/services/`, `src/shared/components/`, and `functions/src/` (triggers/callable/admin) all
+`src/services/`, `src/ui/components/`, and `functions/src/` (triggers/callable/admin) all
 follow the same rule: every domain/component gets its own folder, even if it's currently just
 one file. A flat file sitting next to folder-based siblings is a strong signal something's
 inconsistent — either the flat file needs its own folder, or (if it's small and clearly related
@@ -148,7 +148,7 @@ Functions entirely (any kind — triggers, callable, HTTP — all require Blaze)
 that means no server-side proxy holding a shared API key. The pattern instead: each user
 supplies their own key, stored client-side only (`localStorage`, via a dedicated `*.storage.js`
 module), with a modal prompting for it on first use. See `src/services/ai/apiKey.storage.js`
-and `src/shared/components/apiKeyModal/`. If a future feature needs a paid third-party API,
+and `src/ui/components/geminiModal.js`. If a future feature needs a paid third-party API,
 default to this pattern rather than reaching for a Cloud Function — it's the one that actually
 fits this project's hosting constraints.
 

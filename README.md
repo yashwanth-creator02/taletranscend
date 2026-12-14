@@ -7,7 +7,7 @@
 TaleTranscend is a browser-based platform where:
 - **Readers** discover and read curated tales with a rich, customizable reader.
 - **Writers** draft multi-chapter stories, publish to a public library, and receive AI-assisted suggestions.
-- **Everyone** engages through bookmarks, comments, and reactions — no traditional account required (Anonymous Auth).
+- **Everyone** engages through bookmarks, comments, and reactions. No account is needed to start (anonymous sign-in); Google, email and guest sign-in are available for a durable identity.
 
 ## Tech Stack
 
@@ -15,7 +15,7 @@ TaleTranscend is a browser-based platform where:
 |-------|-----------|
 | Frontend | Vanilla JavaScript (ES2022 modules), Tailwind CSS |
 | Build | Vite 7.x with PWA plugin |
-| Backend | Firebase (Firestore, Anonymous Auth) |
+| Backend | Firebase (Firestore, Auth: anonymous, Google, email) |
 | TypeScript | Utility modules (`src/utils/`) |
 | Testing | Vitest (unit), Playwright (E2E) |
 
@@ -27,15 +27,17 @@ src/
 ├── config/              # App constants, Firebase config, theme registry
 ├── firebase/            # Firebase SDK wrappers (auth, db, paths, refs)
 ├── pages/               # One directory per HTML page (MPA architecture)
-│   ├── 404/             # Not-found page
+│   ├── errors/          # Shared entry for the generated 4xx/5xx pages
 │   ├── contribution/    # Editor, publish flow, chapter management
 │   ├── home/            # Landing page
 │   ├── library/         # Browse, filter, search tales
 │   ├── login/           # Sign-in flow
 │   ├── profile/         # User settings, reading stats
 │   ├── reader/          # Chapter reader (themes, TTS, progress)
+│   ├── settings/        # Account, appearance, reader and AI-key settings
 │   ├── shelf/           # Bookmarks and drafts dashboard
-│   └── tale/            # Tale detail, comments, reactions
+│   ├── tale/            # Tale detail, comments, reactions
+│   └── toc/             # Table of contents / HTML sitemap
 ├── services/            # Business logic and data access
 │   ├── reader/          # Progress sync, resume, read time
 │   ├── tale/            # Tale fetching and pagination
@@ -49,7 +51,7 @@ src/
 │   └── schemas/         # Data shape definitions (tale, user, progress, etc.)
 ├── ui/components/       # Shared components (cards, nav, toast, feedback, popovers)
 ├── utils/               # TypeScript utilities (dom, format, sanitize, etc.)
-└── views/               # HTML entry points (11 pages)
+└── views/               # HTML entry points (21: 10 pages + 11 generated error pages)
 ```
 
 ## Development
@@ -116,13 +118,15 @@ All data lives under: `v1/taletranscend/projects/v1/`
 
 ### Security Rules
 Rules are defined in `firestore.rules`.
-> **Note:** Current rules use test-mode logic. Ensure production-ready rules are deployed before launch.
+> The rules are not test-mode: they are owner/role based with a deny-all fallback, and are
+> covered by `npm run test:rules` (needs Java 21 for the emulator). See
+> `docs/decisions/` for why they validate permission rather than every field.
 
 ## Architecture Notes
 - **Multi-Page Application (MPA):** Each page is a separate HTML file bundled by Vite. No client-side SPA router.
 - **State Management:** Global mutable singleton (`appState`) + page-local state objects. No reactive framework (direct DOM manipulation).
 - **Navigation & Bfcache Guarantee:** Page transition system (`src/utils/navigation.ts`) binds a global `pageshow` listener to guarantee pointer events and opacity are unconditionally restored when navigating backward via browser address bar controls.
-- **Firebase Anonymous Auth:** Every visitor gets a persistent, anonymous UID.
+- **Firebase Auth:** Every visitor gets an anonymous UID on first load; signing in with Google, email or as a guest gives a durable identity (`docs/decisions/0005-remembered-login-gate.md`).
 - **Design Tokens:** Strict single-source palette in `src/assets/css/tokens.css` enforced by `npm run lint:tokens`. Zero raw colour literals.
 - **Single-Page Footer Isolation:** Only the home page (`src/views/index.html`) contains a site footer; inner views rely on the global navigation header (`app-nav`) and mobile dock.
 - **Brand Emblem Suite:** The mythical golden quill pen is the official brand emblem across header, home footer, auth, boot curtains, and social graph cards (`public/logo.png`, `logo-wide.png`, `icon.svg`, `apple-touch-icon.png`, `favicon.ico`).
@@ -150,6 +154,16 @@ TaleTranscend adopts the 3-Layer Architecture (`directives/`, `execution/`, `.tm
   - `verify_interactions_and_profile.py`: Hero interactions, soul resonance, bfcache navigation, and profile suites.
   - `verify_navigation_and_ui.py`: Navigation, hierarchical routing, footer isolation, brand emblem assets, and UI test suite.
 - **Skills:** Reusable agent skills located in `agents/skills/` synchronized with `brand-leo-utils`.
+
+## Hosting
+
+Firebase Hosting is the production target (`firebase.json`, `.github/workflows/deploy.yml`). `vercel.json`
+mirrors its rewrites for preview deployments; `scripts/__tests__/hosting-parity.test.js` fails if the two
+(or `src/utils/routes.js`) disagree about where a URL goes.
+
+## Audits
+
+Review reports, the conflict register and the fix log live in `docs/audits/`.
 
 ## License
 MIT

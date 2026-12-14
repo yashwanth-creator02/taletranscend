@@ -247,9 +247,9 @@ The header, mobile dock, notifications trigger, command palette, toast hub, skip
 
 ## Security Model
 
-- **Anonymous Auth:** All users are authenticated anonymously by default to ensure data ownership without requiring a sign-up wall.
+- **Auth:** Every visitor is signed in anonymously by default so data has an owner without a sign-up wall; Google, email and guest sign-in give a durable identity (ADR 0005). Anonymous sessions are real authenticated users to Firestore rules, so a rule that says "any authenticated user" includes them.
 - **Ownership-based:** Security rules (defined in `firestore.rules`) ensure users can only modify their own drafts, bookmarks, and progress.
-- **Public reads:** Published tales and their metadata are globally readable by all authenticated users.
+- **Public reads:** Published tales, chapters, comments and user profile documents are readable by anyone, signed in or not (`allow read: if true` / visibility checks, see `firestore.rules`). Do not store anything in them that should be private, including contact details.
 
 ## Testing Strategy
 
@@ -265,7 +265,7 @@ The header, mobile dock, notifications trigger, command palette, toast hub, skip
 1. **No server-side rendering (yet):** Tales are only discoverable by direct link if pre-rendered or indexed via dynamic metadata.
 2. **No real-time updates:** The library and comments use batched fetching to optimize costs and complexity.
 3. **Client-side validation:** Most validation happens at the factory/UI level; production should implement server-side validation via Cloud Functions.
-4. **Anonymous auth only:** Users cannot currently recover accounts if they clear their browser cache or switch devices.
+4. **Anonymous sessions are device-bound:** an anonymous user cannot recover their account after clearing browser data or switching device; signing in with Google or email avoids this.
 
 ## Future Roadmap
 

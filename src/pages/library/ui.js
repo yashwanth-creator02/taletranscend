@@ -122,7 +122,7 @@ export function buildEraChips(eras) {
     .map(
       ({ era, label }) => `
     <button
-      data-era="${era}"
+      data-era="${escapeHtml(era)}"
       class="era-chip${era === libraryState.activeEra ? ' era-chip--active' : ' era-chip--inactive'}"
     >
       ${escapeHtml(label)}

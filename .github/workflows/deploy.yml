@@ -8,8 +8,12 @@ name: Deploy
 on:
   workflow_dispatch:
 
+# The job only needs to read the repository; Google credentials come from the secret below.
+permissions:
+  contents: read
+
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 jobs:
   deploy:
@@ -21,6 +25,10 @@ jobs:
     # Firestore rules/indexes, both of which work on the free Spark plan.
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: scripts/generate-sitemap.js dates each URL from its own last commit.
+          # A depth-1 checkout would stamp every URL with the same date.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -29,8 +37,25 @@ jobs:
 
       - run: npm ci
 
+      # Same gate as `npm run verify` (format, lint, tokens, types, tests): a manual deploy must
+      # not be able to ship something CI would have rejected.
+      - name: Verify
+        run: npm run verify
+
+      # firebase.config.js reads these at BUILD time. Without them the bundle ships with an
+      # undefined Firebase config and the site cannot start. They are public web-app identifiers,
+      # not secrets, so repository *variables* (Settings > Secrets and variables > Actions >
+      # Variables) are the right home.
       - name: Build
         run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID }}
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -39,7 +64,7 @@ jobs:
 
       - name: Deploy to Firebase
         run: |
-          npx firebase-tools deploy \
+          npx firebase deploy \
             --only hosting,firestore:rules,firestore:indexes \
             --project taletranscend \
             --non-interactive

@@ -1,15 +1,20 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { suggestTitle, refineMythicText, generateTaleContinuation } from '../ai.service.js';
+import {
+  suggestTitle,
+  refineMythicText,
+  generateTaleContinuation,
+  suggestPenName,
+  cleanUserText,
+} from '../ai.service.js';
 
 const GEMINI_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
 
 const server = setupServer(
   http.post(GEMINI_ENDPOINT, async ({ request }) => {
-    const url = new URL(request.url);
-    const apiKey = url.searchParams.get('key');
+    const apiKey = request.headers.get('x-goog-api-key');
 
     if (!apiKey) {
       return new HttpResponse(null, { status: 400 });
@@ -94,9 +99,41 @@ describe('ai.service', () => {
 
       expect(capturedPrompt).not.toContain('\x00');
       expect(capturedPrompt).not.toContain('\x1F');
-      // The total prompt includes the wrapper text, so we check if the dirty part was sliced
-      expect(capturedPrompt.length).toBeLessThan(2100);
+      // Only the user's text is capped (2000 chars); the instruction wrapper is not counted.
+      const userPart = capturedPrompt.split('synopsis: "')[1].split('". Return ONLY')[0];
+      expect(userPart.length).toBe(2000);
       expect(capturedPrompt).toContain('Long synopsis with control characters');
+    });
+
+    it('sends the key in a header, never in the URL', async () => {
+      let seenUrl = '';
+      let seenHeader = null;
+      server.use(
+        http.post(GEMINI_ENDPOINT, async ({ request }) => {
+          seenUrl = request.url;
+          seenHeader = request.headers.get('x-goog-api-key');
+          return HttpResponse.json({ candidates: [{ content: { parts: [{ text: 'T' }] } }] });
+        })
+      );
+      await suggestTitle('A synopsis that is long enough to be sent.', apiKey);
+      expect(seenHeader).toBe(apiKey);
+      expect(seenUrl).not.toContain('key=');
+      expect(seenUrl).not.toContain(apiKey);
+    });
+
+    it('keeps paragraph breaks in what it sends', async () => {
+      let captured = '';
+      server.use(
+        http.post(GEMINI_ENDPOINT, async ({ request }) => {
+          captured = (await request.clone().json()).contents[0].parts[0].text;
+          return HttpResponse.json({ candidates: [{ content: { parts: [{ text: 'T' }] } }] });
+        })
+      );
+      await refineMythicText(
+        'First paragraph of the tale.\n\nSecond paragraph of the tale.',
+        apiKey
+      );
+      expect(captured).toContain('First paragraph of the tale.\n\nSecond paragraph of the tale.');
     });
 
     it('returns null if Gemini fails', async () => {
@@ -165,6 +202,45 @@ describe('ai.service', () => {
         apiKey
       );
       expect(result).toBeNull();
+    });
+  });
+
+  describe('continuation keeps the END of a long draft', () => {
+    it('sends the final paragraph, which is what the model must continue from', async () => {
+      let captured = '';
+      server.use(
+        http.post(GEMINI_ENDPOINT, async ({ request }) => {
+          captured = (await request.clone().json()).contents[0].parts[0].text;
+          return HttpResponse.json({ candidates: [{ content: { parts: [{ text: 'More.' }] } }] });
+        })
+      );
+      const body = Array.from(
+        { length: 300 },
+        (_, i) => `Paragraph ${i + 1} of the chapter, in prose.`
+      ).join('\n\n');
+      await generateTaleContinuation(`${body}\n\nTHE-FINAL-PARAGRAPH.`, apiKey);
+      expect(captured).toContain('THE-FINAL-PARAGRAPH.');
+      expect(captured).not.toContain('Paragraph 1 of the chapter');
+    });
+  });
+
+  describe('suggestPenName', () => {
+    it('returns null without a bio or a key', async () => {
+      expect(await suggestPenName('', apiKey)).toBeNull();
+      expect(await suggestPenName('A bio about a wanderer.', '')).toBeNull();
+    });
+  });
+
+  describe('cleanUserText', () => {
+    it('strips control characters but keeps newlines and tabs', () => {
+      expect(cleanUserText('a\x00b\n\tc\x1F')).toBe('ab\n\tc');
+    });
+    it('normalises CRLF and collapses runs of blank lines', () => {
+      expect(cleanUserText('a\r\n\r\n\r\n\r\nb')).toBe('a\n\nb');
+    });
+    it('can keep the end instead of the start', () => {
+      expect(cleanUserText('abcdef', { max: 3, keep: 'end' })).toBe('def');
+      expect(cleanUserText('abcdef', { max: 3 })).toBe('abc');
     });
   });
 });

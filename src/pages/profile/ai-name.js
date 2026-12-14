@@ -1,13 +1,12 @@
 // src/pages/profile/ai-name.js
 // AI helper for profile name suggestions.
+//
+// Kept as a thin wrapper so the profile and settings pages keep their import.
+// The Gemini call itself lives in services/ai.service.js: this file used to carry
+// its own copy of the endpoint, model name and fetch logic, which had no retry or
+// timeout and sent the key in the URL.
 
-import { createLogger } from '@/utils';
-import { getStoredApiKey } from '@/services/ai/apiKey.storage.js';
-
-const log = createLogger('AIName');
-
-const GEMINI_MODEL = 'gemini-2.0-flash';
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+import { suggestPenName } from '@/services/ai.service.js';
 
 /**
  * Suggests a mythic or folklore-inspired name based on a user bio.
@@ -16,29 +15,7 @@ const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models
  * @param {string} [apiKey] - Gemini API Key (falls back to stored key if omitted)
  * @returns {Promise<string|null>}
  */
-export async function suggestNameFromBio(bio, apiKey) {
-  const resolvedKey =
-    apiKey || getStoredApiKey() || (typeof window !== 'undefined' ? window.__GEMINI_KEY__ : null);
-  if (!bio || !resolvedKey) return null;
-
-  try {
-    const prompt = `Based on this user bio: "${bio}", suggest ONE unique, mythic, or folklore-inspired name for a storyteller/chronicler. Return ONLY the name, no punctuation or explanation.`;
-
-    const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(resolvedKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-      }),
-    });
-
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    const raw = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    return raw.trim() || null;
-  } catch (err) {
-    log.error('Suggestion failed:', err);
-    return null;
-  }
+export function suggestNameFromBio(bio, apiKey) {
+  // One retry is enough for a quick UI action; the default three would keep a spinner up for ~14s.
+  return suggestPenName(bio, apiKey, { maxRetries: 1 });
 }

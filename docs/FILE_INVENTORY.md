@@ -2,7 +2,7 @@
 
 One-line duty for every file tracked by git in this repository, grouped by area and ordered like the repository tree. Use it to find where a behavior lives, what a file is for, or who consumes it — without opening files one by one.
 
-- **Source of truth:** `git ls-files` — 399 tracked files as of 2026-12-11 (this file included).
+- **Source of truth:** `git ls-files` — 399 tracked files as of 2026-12-11, plus the 2026-12-14 audit additions listed at the end (this file included).
 - **Maintenance:** when a tracked file is added, renamed, moved, or deleted, update its entry here in the same change (`AGENTS.md` principle 7; `CONTRIBUTING.md`). A stale entry is worse than no entry.
 - **Format:** one `path` — duty line per file.
 
@@ -228,7 +228,8 @@ Each directory under `src/pages/` holds the JavaScript for one HTML shell in `sr
 
 Global UI layer: the icon registry, shared components, and the nav shell; each component has a matching test file under `__tests__/`.
 
-- `src/ui/icons.js` — Central Lucide icon registry. Named imports from `lucide` keep the bundle to the glyphs listed in the map; `initIcons(scope)` renders `[data-lucide]` elements and always resolves, so a failed render leaves icons blank instead of breaking the page.
+- `src/ui/icon-set.js` — The glyphs the app uses, as static named imports from `lucide` so the bundler drops the rest of the library (the `vendor-icons` chunk is ~26 kB, not ~411 kB). Add new icons here.
+- `src/ui/icons.js` — Central Lucide icon registry. Lazy-loads `icon-set.js`; `initIcons(scope)` renders `[data-lucide]` elements and always resolves, so a failed render leaves icons blank instead of breaking the page.
 - `src/ui/__tests__/icons.test.js` — Vitest tests for `src/ui/icons.js` — initIcons rendering, scoped calls, icon map registration (including the custom `LookUp` glyph shape and the `Menu` brand-mark glyph), and that every view's `data-lucide` name resolves.
 - `src/ui/components/badge.js` — Shared `renderBadge` helper producing an escaped `.badge` span used by tale and shelf cards.
 - `src/ui/components/confirmModal.js` — Accessible promise-based confirmation dialog plus the tale/fragment download prompt with MD/EPUB format choice.
@@ -517,3 +518,17 @@ Business logic and data access (Firestore, localStorage, external APIs); pages a
 - `public/logo-wide.png` — Wide golden-quill logo used as the og:image and twitter:image social preview.
 - `public/logo.png` — Square golden-quill logo used in the navbar and page footers.
 - `public/sitemap.xml` — Generated static sitemap for core routes and known tales; written by scripts/generate-sitemap.js.
+
+## 2026-12-14 audit additions
+
+- `docs/audits/README.md` — Index of the audit documents below.
+- `docs/audits/2026-12-14-audit-report.md` — Evidence-based audit of the app-shell-template branch: findings by pillar with severity and confidence.
+- `docs/audits/2026-12-14-conflicts-register.md` — Places where two parts of the repo disagree (code vs ADR, code vs docs, config vs config) and how each was resolved.
+- `docs/audits/2026-12-14-fixes-applied.md` — What was changed, why, and how each fix was verified.
+- `docs/audits/2026-12-14-optimization-and-organization.md` — Performance, dependency and structure improvements, plus recommended next steps.
+- `docs/audits/APPLY.md` — Step-by-step guide for applying the patch files in VS Code.
+- `public/robots.txt` — Crawler rules: private workspaces disallowed, sitemap location declared.
+- `scripts/lib/error-codes.mjs` — The single list of shipped HTTP error pages, shared by `vite.config.js` and `generate-error-pages.js`.
+- `scripts/__tests__/hosting-parity.test.js` — Fails when `firebase.json`, `vercel.json` and `src/utils/routes.js` route a URL differently.
+- `src/pages/reader/__tests__/toc-injection.test.js` — Regression test: a crafted chapter heading must not become markup in the reader TOC.
+- `src/pages/library/__tests__/era-chips-injection.test.js` — Regression test: a hostile tale `era` must not add attributes to the era filter chips.
