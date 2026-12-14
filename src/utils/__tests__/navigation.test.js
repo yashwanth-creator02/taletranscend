@@ -431,5 +431,34 @@ describe('Navigation Utils', () => {
 
       expect(window.location.assign).toHaveBeenCalledWith('/library.html');
     });
+
+    it('sets tt-nav-dir=back before the assign fallback (deep link)', () => {
+      delete window.location;
+      window.location = { origin: 'http://localhost:3000', href: '', assign: vi.fn() };
+      Object.defineProperty(document, 'referrer', { value: '', configurable: true });
+      Object.defineProperty(window.history, 'length', { value: 1, configurable: true });
+      sessionStorage.removeItem('tt-nav-dir');
+
+      safeNavigateBack('/library.html');
+
+      expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
+      expect(window.location.assign).toHaveBeenCalledWith('/library.html');
+    });
+
+    it('does not set the flag when history.back() is taken', () => {
+      const historyBackSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      Object.defineProperty(document, 'referrer', {
+        value: `${window.location.origin}/library.html`,
+        configurable: true,
+      });
+      Object.defineProperty(window.history, 'length', { value: 3, configurable: true });
+      sessionStorage.removeItem('tt-nav-dir');
+
+      safeNavigateBack('/index.html');
+
+      expect(historyBackSpy).toHaveBeenCalled();
+      expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
+      historyBackSpy.mockRestore();
+    });
   });
 });

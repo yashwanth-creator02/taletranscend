@@ -431,7 +431,14 @@ export function safeNavigateBack(fallback = '/index.html'): void {
     return;
   }
 
-  // Safe fallback to home or specified destination instead of login
+  // Safe fallback to home or specified destination instead of login.
+  // This push is semantically "back", so mark it for initNavDirection:
+  // without the flag the destination would slide in forward instead of out.
+  try {
+    window.sessionStorage.setItem('tt-nav-dir', 'back');
+  } catch {
+    // Storage unavailable; direction falls back to activation/default fade.
+  }
   if (typeof window.location.assign === 'function') {
     window.location.assign(resolvedFallback);
   } else {
