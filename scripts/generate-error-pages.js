@@ -318,6 +318,14 @@ function renderPage(page) {
       }
     </style>
     <script>
+      // Same-origin internal navigation: reveal at DOMContentLoaded so a
+      // cross-document view transition snapshots real content, not the
+      // curtain. Cold loads (typed URL, refresh, external) keep the gate.
+      if (document.referrer && document.referrer.startsWith(location.origin)) {
+        document.addEventListener('DOMContentLoaded', function () {
+          document.body.classList.add('booted');
+        });
+      }
       setTimeout(function () {
         if (document.body && !document.body.classList.contains('booted')) {
           document.body.classList.add('booted');
