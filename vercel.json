@@ -29,6 +29,7 @@
     { "source": "/tale/:path*", "destination": "/tale" },
     { "source": "/contribution/:path*", "destination": "/contribution" },
     { "source": "/profile/:path*", "destination": "/profile" },
+    { "source": "/settings/:path*", "destination": "/settings" },
     { "source": "/login/:path*", "destination": "/login" }
   ],
   "headers": [

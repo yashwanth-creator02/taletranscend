@@ -17,7 +17,9 @@
 
 3. **Configure environment:**
    - Copy `.env.example` to `.env`.
-   - Fill in your Firebase project credentials and Gemini API key.
+   - Fill in your Firebase project credentials. There is no Gemini key to set here: AI features
+     are bring-your-own-key and each user adds theirs in the app
+     (see `docs/decisions/0003-byok-ai-instead-of-cloud-function-proxy.md`).
 
 4. **Run in development mode:**
    ```bash

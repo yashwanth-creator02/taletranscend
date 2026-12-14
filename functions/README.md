@@ -63,8 +63,8 @@ npm run shell         # interactive shell for calling functions directly
 runs in production, because deploying them requires the Blaze plan and this project stays on
 the free Spark plan.
 
-`.github/workflows/deploy.yml` deploys `hosting,firestore:rules,firestore:indexes` on every
-push. Rules and indexes ARE live in production even though these functions are not — which is
+`.github/workflows/deploy.yml` deploys `hosting,firestore:rules,firestore:indexes` when it is
+run manually (`workflow_dispatch`; it does not trigger on push). Rules and indexes ARE live in production even though these functions are not — which is
 why a rule that validates a field the client never sends breaks the feature immediately. The
 client-side increments in `src/services/*` are therefore not a fallback for absent functions;
 they are the production implementation.

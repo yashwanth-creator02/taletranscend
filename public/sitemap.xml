@@ -19,25 +19,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/shelf</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/contribution</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/gilgamesh</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/tale.html?id=gilgamesh</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -49,19 +31,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=gilgamesh&amp;chapter=0</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/gilgamesh/read/1</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=gilgamesh&amp;chapter=1</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -73,19 +43,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=gilgamesh&amp;chapter=2</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/alexandria-beacon</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/tale.html?id=alexandria-beacon</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -97,19 +55,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=alexandria-beacon&amp;chapter=0</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/alexandria-beacon/read/1</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=alexandria-beacon&amp;chapter=1</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -121,19 +67,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/tale.html?id=cosmic-weaver</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/cosmic-weaver/read/0</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=cosmic-weaver&amp;chapter=0</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -145,19 +79,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=cosmic-weaver&amp;chapter=1</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/cosmic-weaver/read/2</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=cosmic-weaver&amp;chapter=2</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -169,19 +91,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=cosmic-weaver&amp;chapter=3</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/lemuria-chart</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/tale.html?id=lemuria-chart</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -193,19 +103,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=lemuria-chart&amp;chapter=0</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/lemuria-chart/read/1</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=lemuria-chart&amp;chapter=1</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -217,19 +115,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/tale.html?id=hall-of-two-truths</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/hall-of-two-truths/read/0</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=hall-of-two-truths&amp;chapter=0</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -241,19 +127,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://taletranscend.web.app/reader.html?id=hall-of-two-truths&amp;chapter=1</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://taletranscend.web.app/tales/hall-of-two-truths/read/2</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://taletranscend.web.app/reader.html?id=hall-of-two-truths&amp;chapter=2</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

@@ -290,10 +290,7 @@ function _bindAiNameButton() {
       return;
     }
 
-    const apiKey =
-      keyInput?.value?.trim() ||
-      getStoredApiKey() ||
-      (typeof window !== 'undefined' ? window.__GEMINI_KEY__ : null);
+    const apiKey = keyInput?.value?.trim() || getStoredApiKey();
 
     if (!apiKey) {
       showMissingGeminiKeyToast();

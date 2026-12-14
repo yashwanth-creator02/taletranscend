@@ -76,7 +76,25 @@ export function safeReturnTarget(raw, fallback = 'index.html') {
 
   const trimmed = raw.trim();
   if (!trimmed.startsWith('/')) return fallback;
-  if (trimmed.startsWith('//') || trimmed.includes('\\')) return fallback;
+  if (trimmed.startsWith('//')) return fallback;
+
+  // Browsers delete ASCII tab and newline from anywhere in a URL before parsing it,
+  // so "/\t/evil.com" is read as "//evil.com". Rather than enumerate those, refuse any
+  // whitespace, control character or backslash outright. Legitimate return targets are
+  // built with encodeURIComponent and never contain them.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0020\u007f-\u009f\\]/.test(trimmed)) return fallback;
+
+  // Last line of defence: whatever is left must still resolve to this origin.
+  if (typeof window !== 'undefined') {
+    try {
+      if (new URL(trimmed, window.location.origin).origin !== window.location.origin) {
+        return fallback;
+      }
+    } catch {
+      return fallback;
+    }
+  }
 
   return trimmed;
 }

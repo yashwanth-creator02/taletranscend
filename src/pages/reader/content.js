@@ -185,12 +185,12 @@ function _processContent(raw) {
       if (text.startsWith('## ')) {
         const title = text.slice(3);
         const id = title.toLowerCase().replace(/\s+/g, '-');
-        return `<h3 id="${id}">${escapeHtml(title)}</h3>`;
+        return `<h3 id="${escapeHtml(id)}">${escapeHtml(title)}</h3>`;
       }
       if (text.startsWith('# ')) {
         const title = text.slice(2);
         const id = title.toLowerCase().replace(/\s+/g, '-');
-        return `<h2 id="${id}">${escapeHtml(title)}</h2>`;
+        return `<h2 id="${escapeHtml(id)}">${escapeHtml(title)}</h2>`;
       }
       if (text.startsWith('> ')) {
         return `<blockquote>${escapeHtml(text.slice(2))}</blockquote>`;

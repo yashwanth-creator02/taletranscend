@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /shelf
+Disallow: /contribution
+Disallow: /profile
+Disallow: /settings
+Disallow: /login
+
+Sitemap: https://taletranscend.web.app/sitemap.xml

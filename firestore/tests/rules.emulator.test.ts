@@ -215,7 +215,11 @@ describe('users/{userId}/progress/{taleId} — subcollection model (Phase 2 sche
     await assertSucceeds(
       setDoc(
         doc(ctx.firestore(), `${ROOT}/users/${uid}/readerProgress/tale-1/chapters/0`),
-        { scrollPercent: 42, lastCharacterOffset: 1200, updatedAt: serverTimestamp() },
+        {
+          scrollPercent: 42,
+          lastCharacterOffset: 1200,
+          updatedAt: serverTimestamp(),
+        },
         { merge: true }
       )
     );
@@ -429,7 +433,9 @@ describe('inquiries/{inquiryId} — author reply/report/block allowance', () => 
     await seedInquiry('inq-1', 'author-1', 'reader-1');
     const otherCtx = testEnv.authenticatedContext('reader-2');
     await assertFails(
-      updateDoc(doc(otherCtx.firestore(), `${ROOT}/inquiries/inq-1`), { status: 'blocked' })
+      updateDoc(doc(otherCtx.firestore(), `${ROOT}/inquiries/inq-1`), {
+        status: 'blocked',
+      })
     );
   });
 
@@ -437,7 +443,9 @@ describe('inquiries/{inquiryId} — author reply/report/block allowance', () => 
     await seedInquiry('inq-1', 'author-1', 'reader-1');
     const senderCtx = testEnv.authenticatedContext('reader-1');
     await assertFails(
-      updateDoc(doc(senderCtx.firestore(), `${ROOT}/inquiries/inq-1`), { status: 'blocked' })
+      updateDoc(doc(senderCtx.firestore(), `${ROOT}/inquiries/inq-1`), {
+        status: 'blocked',
+      })
     );
   });
 
@@ -844,6 +852,179 @@ describe('users/{userId}/readerProgress — legacy documents keep syncing', () =
         { lastReadAt: serverTimestamp(), junk: 'x' },
         { merge: true }
       )
+    );
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROPOSED (docs/audits/2026-12-14-*): ownership, moderation and counter hardening.
+// ─────────────────────────────────────────────────────────────────────────────
+const TALE = (id: string) => `${ROOT}/public/data/tales/${id}`;
+
+describe('tales — ownership and moderation cannot be edited around', () => {
+  it('the author CANNOT reassign authorId to someone else', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('author-1');
+    await assertFails(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        authorId: 'victim-1',
+        updatedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('the author CANNOT flip a rejected tale back to published', async () => {
+    await seedTale('author-1', 'tale-1', {
+      status: 'rejected',
+      visibility: 'private',
+    });
+    const ctx = testEnv.authenticatedContext('author-1');
+    await assertFails(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        status: 'published',
+        visibility: 'public',
+        updatedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('an admin CAN lift a rejection', async () => {
+    await seedTale('author-1', 'tale-1', {
+      status: 'rejected',
+      visibility: 'private',
+    });
+    const ctx = testEnv.authenticatedContext('admin-1', { admin: true });
+    await assertSucceeds(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        status: 'published',
+        visibility: 'public',
+        updatedAt: serverTimestamp(),
+      })
+    );
+  });
+});
+
+describe('tales — engagement counters', () => {
+  it('a reader CAN add one resonance and remove one', async () => {
+    await seedTale('author-1', 'tale-1', { reactionCount: 5 });
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertSucceeds(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        reactionCount: increment(1),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        reactionCount: increment(-1),
+      })
+    );
+  });
+
+  it('a reader CANNOT jump reactionCount by more than one', async () => {
+    await seedTale('author-1', 'tale-1', { reactionCount: 5 });
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(
+      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
+        reactionCount: 1000000,
+      })
+    );
+  });
+
+  it('a reader CANNOT write commentCount or bookmarkCount (no client writes them)', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(updateDoc(doc(ctx.firestore(), TALE('tale-1')), { commentCount: 999 }));
+    await assertFails(updateDoc(doc(ctx.firestore(), TALE('tale-1')), { bookmarkCount: 999 }));
+  });
+});
+
+describe('tales/{taleId}/reactions — one per user, keyed by uid', () => {
+  const reaction = (uid: string) => ({
+    userId: uid,
+    taleId: 'tale-1',
+    type: 'like',
+    createdAt: serverTimestamp(),
+    reactedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  it('a user CAN create the reaction document named after their uid', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertSucceeds(
+      setDoc(doc(ctx.firestore(), `${TALE('tale-1')}/reactions/reader-1`), reaction('reader-1'))
+    );
+  });
+
+  it('a user CANNOT create additional reaction documents under other ids', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(
+      setDoc(doc(ctx.firestore(), `${TALE('tale-1')}/reactions/extra-1`), reaction('reader-1'))
+    );
+  });
+});
+
+describe('comments — moderation fields are not author-controlled', () => {
+  const base = (uid: string) => ({
+    text: 'An echo.',
+    taleId: 'tale-1',
+    authorId: uid,
+    authorName: 'Reader',
+    type: 'general',
+    depth: 0,
+    chapterIndex: null,
+    parentId: null,
+    replyCount: 0,
+    likeCount: 0,
+    isEdited: false,
+    editedAt: null,
+    isDeleted: false,
+    deletedAt: null,
+    isPinned: false,
+    isHidden: false,
+    reportCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  const COMMENT = `${TALE('tale-1')}/comments/c1`;
+
+  it('a normal comment (exactly what comments.js sends) CAN be created', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertSucceeds(setDoc(doc(ctx.firestore(), COMMENT), base('reader-1')));
+  });
+
+  it('a comment CANNOT be created already pinned', async () => {
+    await seedTale('author-1', 'tale-1');
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(
+      setDoc(doc(ctx.firestore(), COMMENT), {
+        ...base('reader-1'),
+        isPinned: true,
+      })
+    );
+  });
+
+  it('an author editing their comment CANNOT un-hide it in the same write', async () => {
+    await seedTale('author-1', 'tale-1');
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), COMMENT), {
+        ...base('reader-1'),
+        isHidden: true,
+        createdAt: new Date(),
+        updatedAt: new Date(Date.now() - 10_000),
+      });
+    });
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(
+      updateDoc(doc(ctx.firestore(), COMMENT), {
+        text: 'Edited.',
+        isEdited: true,
+        editedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        isHidden: false,
+      })
     );
   });
 });
