@@ -155,6 +155,7 @@ export function initPageReveal(): void {
       return;
     }
     initRouter();
+    initNavDirection();
     initGlobalPaletteShortcut();
     initScrollToTop();
   }
@@ -282,6 +283,86 @@ export function navigateTo(target: string, delay = 0): void {
   window.setTimeout(() => {
     window.location.href = href;
   }, TRANSITION_DURATION_MS + delay);
+}
+
+export type NavDirection = 'forward' | 'back';
+
+export type NavActivationLike =
+  | {
+      navigationType?: string;
+      entry?: { index?: number } | null;
+      from?: { index?: number } | null;
+    }
+  | null
+  | undefined;
+
+/**
+ * Resolves the direction of the navigation that revealed this document.
+ * Pure: no DOM or storage access. Rule order: an explicit stored 'back'
+ * flag (deep-link push, see safeNavigateBack) beats the activation type;
+ * a traverse compares entry indices; push/replace is forward; anything
+ * else (reload, unsupported, shape mismatch) is undefined so the default
+ * cross-fade applies.
+ */
+export function getNavDirection(
+  activation: NavActivationLike,
+  storedFlag: string | null | undefined
+): NavDirection | undefined {
+  if (storedFlag === 'back') return 'back';
+
+  if (!activation || typeof activation !== 'object') return undefined;
+
+  if (activation.navigationType === 'traverse') {
+    const fromIndex = activation.from?.index;
+    const entryIndex = activation.entry?.index;
+    if (typeof fromIndex !== 'number' || typeof entryIndex !== 'number') return undefined;
+    if (fromIndex > entryIndex) return 'back';
+    if (fromIndex < entryIndex) return 'forward';
+    return undefined;
+  }
+
+  if (activation.navigationType === 'push' || activation.navigationType === 'replace') {
+    return 'forward';
+  }
+
+  return undefined;
+}
+
+let navDirectionWired = false;
+
+/**
+ * One-shot pagereveal listener that stamps `data-nav-dir` on <html> for the
+ * directional cross-document transition CSS in base.css. Feature-detected:
+ * where `navigation.activation` is unavailable nothing is set and the
+ * default fade applies. The `tt-nav-dir` session flag is read once and
+ * deleted immediately.
+ */
+export function initNavDirection(): void {
+  if (typeof window === 'undefined' || navDirectionWired) return;
+  if (typeof window.addEventListener !== 'function') return;
+  const nav = (window as { navigation?: { activation?: NavActivationLike } }).navigation;
+  if (!('navigationActivation' in window) && !nav?.activation) return;
+
+  navDirectionWired = true;
+  window.addEventListener(
+    'pagereveal',
+    () => {
+      let storedFlag: string | null = null;
+      try {
+        storedFlag = window.sessionStorage.getItem('tt-nav-dir');
+        window.sessionStorage.removeItem('tt-nav-dir');
+      } catch {
+        storedFlag = null;
+      }
+      const activation = (window as { navigation?: { activation?: NavActivationLike } }).navigation
+        ?.activation;
+      const direction = getNavDirection(activation, storedFlag);
+      if (direction && typeof document !== 'undefined') {
+        document.documentElement.dataset.navDir = direction;
+      }
+    },
+    { once: true }
+  );
 }
 
 /**

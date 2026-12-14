@@ -362,6 +362,10 @@ export async function softNavigate(targetUrl, { isPopState = false, forceReload 
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (document.startViewTransition && !prefersReduced) {
+      // Same-document swaps use the default cross-fade only. data-nav-dir is
+      // stamped at document load (pagereveal) for cross-document moves;
+      // without clearing it here, a stale direction would restyle this swap.
+      delete document.documentElement.dataset.navDir;
       const transition = document.startViewTransition(() => doSwap());
       await transition.finished;
     } else {
