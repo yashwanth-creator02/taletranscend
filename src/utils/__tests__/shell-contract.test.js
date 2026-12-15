@@ -4,7 +4,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { SHELL_PAGES, injectShell } from '../../../scripts/vite-plugin-shell-template.mjs';
+import {
+  SHELL_PAGES,
+  MARKERS,
+  extractSegment,
+  injectShell,
+} from '../../../scripts/vite-plugin-shell-template.mjs';
 import { getRouteByUrl } from '../routes.js';
 
 const viewsDir = join(process.cwd(), 'src/views');
@@ -139,6 +144,15 @@ describe('shell injection', () => {
 
   it('fails loudly when the template has no markers', () => {
     expect(() => injectShell(view('index'), 'index.html', '<html></html>')).toThrow(/marker/i);
+  });
+
+  it('fails loudly when a marker pair is duplicated', () => {
+    // shell.html is the file most often hand-edited; extracting silently from
+    // the first pair would inject the wrong segment with no error.
+    for (const pair of Object.values(MARKERS)) {
+      const doubled = `x${pair[0]} one ${pair[1]} y${pair[0]} two ${pair[1]}z`;
+      expect(() => extractSegment(doubled, pair), pair[0]).toThrow(/repeats/);
+    }
   });
 
   it('covers exactly the shell pages', () => {

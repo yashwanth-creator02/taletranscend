@@ -123,9 +123,13 @@ bodies, bookmarks - are measured by `e2e/specs/contrast.spec.js`, which runs
 against the Firebase emulators so the populated state is reachable headlessly:
 
 ```powershell
+$env:VITE_FIREBASE_USE_EMULATOR = 'true'
+$env:VITE_FIREBASE_PROJECT_ID = 'demo-taletranscend'
 npx firebase emulators:exec --only firestore,auth --project demo-taletranscend `
   "node e2e/seed-emulator.mjs && npm run e2e -- e2e/specs/contrast.spec.js --project=chromium"
 ```
+
+Both variables are required locally. `--project demo-taletranscend` only redirects the CLI; without `VITE_FIREBASE_PROJECT_ID` the app itself connects to the emulator under the real `taletranscend` project id, sees no documents, and the spec silently measures empty surfaces. CI sets both (`ci.yml`, e2e job env).
 
 The spec skips unless the project id is `demo-*` and the emulator flag is set,
 so it can never report on production data. Both harnesses share the measurement
