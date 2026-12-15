@@ -5,6 +5,13 @@
 // segment into the shell pages at dev-serve and build time so the markup is in
 // the first HTML paint instead of being injected by script after it.
 //
+// It also inlines two parser-blocking head scripts into *every* page, so they
+// exist once in source instead of nineteen times across the views:
+//   - boot-gate-inline.js   hides content until booted, reveals early on an
+//                           internal cross-document navigation
+//   - nav-direction-inline.js  stamps data-nav-dir before the first paint
+// Both are minified here; they must run before the page's deferred module.
+//
 // A page keeps only `<main id="main-content">`; see
 // docs/superpowers/specs/2026-12-12-app-shell-design.md.
 import { readFileSync } from 'node:fs';
@@ -39,15 +46,19 @@ function replaceOnce(html, pattern, build, where) {
   return html.replace(pattern, build);
 }
 
-export function injectShell(html, filename, template, navdirScript = '') {
+export function injectShell(html, filename, template, inlineScripts = {}) {
+  const { gate = '', direction = '' } = inlineScripts;
   let out = html;
 
-  // The direction stamp runs on every page (parser-blocking, before first
-  // paint) so a cross-document View Transition snapshots the right direction
-  // regardless of how slow the page's module bundle is to arrive.
-  if (navdirScript) {
-    const script = `<script>\n${navdirScript.trim()}\n    </script>`;
-    out = replaceOnce(out, /<\/head>/i, (m) => `${script}\n  ${m}`, '</head>');
+  // Parser-blocking head scripts run on every page, before the deferred module
+  // and the first paint: the gate decides what the first paint shows, and the
+  // direction stamp must exist before the new-page snapshot is captured.
+  const block = [gate, direction]
+    .filter(Boolean)
+    .map((source) => `<script>${source.trim()}</script>`)
+    .join('\n    ');
+  if (block) {
+    out = replaceOnce(out, /<\/head>/i, (m) => `${block}\n  ${m}`, '</head>');
   }
 
   if (!SHELL_PAGES.has(filename)) return out;
@@ -64,19 +75,31 @@ export function injectShell(html, filename, template, navdirScript = '') {
 
 export function shellTemplatePlugin({
   viewsDir = join(process.cwd(), 'src/views'),
-  navdirFile = join(process.cwd(), 'src/utils/nav-direction-inline.js'),
+  inlineDir = join(process.cwd(), 'src/utils'),
 } = {}) {
-  // Re-read per call so edits show up on the next dev request.
+  // Re-read per call so edits show up on the next dev request. esbuild is
+  // imported lazily: it cannot load under a jsdom test environment, and the
+  // shell-contract unit tests import injectShell from this module.
+  let esbuild;
+  const minify = async (source) => {
+    esbuild ??= await import('esbuild');
+    return esbuild
+      .transformSync(source, { minify: true, target: 'es2020', loader: 'js' })
+      .code.trim();
+  };
   const read = () => readFileSync(join(viewsDir, 'shell.html'), 'utf8');
-  const readNavdir = () => readFileSync(navdirFile, 'utf8');
+  const readScripts = async () => ({
+    gate: await minify(readFileSync(join(inlineDir, 'boot-gate-inline.js'), 'utf8')),
+    direction: await minify(readFileSync(join(inlineDir, 'nav-direction-inline.js'), 'utf8')),
+  });
 
   return {
     name: 'taletranscend:shell-template',
     transformIndexHtml: {
       order: 'pre',
-      handler(html, ctx) {
+      async handler(html, ctx) {
         const filename = ctx.filename.replace(/\\/g, '/').split('/').pop();
-        return injectShell(html, filename, read(), readNavdir());
+        return injectShell(html, filename, read(), await readScripts());
       },
     },
   };

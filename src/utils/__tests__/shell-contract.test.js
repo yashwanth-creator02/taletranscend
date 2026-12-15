@@ -85,7 +85,7 @@ describe('shell injection', () => {
 
   it('injects the direction stamp, but no chrome, into non-shell pages', () => {
     const html = view('profile');
-    const out = injectShell(html, 'profile.html', template(), '/* navdir-stamp */');
+    const out = injectShell(html, 'profile.html', template(), { direction: '/* navdir-stamp */' });
     expect(out.match(/\/\* navdir-stamp \*\//g)).toHaveLength(1);
     expect(out.indexOf('/* navdir-stamp */')).toBeLessThan(out.indexOf('</head>'));
     // Standalone pages own their own boot curtain, but never the shared chrome.
@@ -101,9 +101,39 @@ describe('shell injection', () => {
 
   it('injects one direction stamp into every shell page <head>', () => {
     for (const page of ['index', 'library', 'toc']) {
-      const out = injectShell(view(page), `${page}.html`, template(), '/* navdir-stamp */');
+      const out = injectShell(view(page), `${page}.html`, template(), {
+        direction: '/* navdir-stamp */',
+      });
       expect(out.match(/\/\* navdir-stamp \*\//g), page).toHaveLength(1);
       expect(out.indexOf('/* navdir-stamp */'), page).toBeLessThan(out.indexOf('</head>'));
+    }
+  });
+
+  it('injects the boot gate into every page, shell or standalone', () => {
+    for (const page of ['index', 'library', 'toc', 'profile', 'login', '404']) {
+      const out = injectShell(view(page), `${page}.html`, template(), { gate: '/* gate-stamp */' });
+      expect(out.match(/\/\* gate-stamp \*\//g), page).toHaveLength(1);
+      expect(out.indexOf('/* gate-stamp */'), page).toBeLessThan(out.indexOf('</head>'));
+    }
+  });
+
+  it('injects both head scripts exactly once, gate before direction', () => {
+    const out = injectShell(view('profile'), 'profile.html', template(), {
+      gate: '/* gate-stamp */',
+      direction: '/* navdir-stamp */',
+    });
+    expect(out.match(/\/\* gate-stamp \*\//g)).toHaveLength(1);
+    expect(out.match(/\/\* navdir-stamp \*\//g)).toHaveLength(1);
+    expect(out.indexOf('/* gate-stamp */')).toBeLessThan(out.indexOf('/* navdir-stamp */'));
+  });
+
+  it('no view carries its own copy of the head scripts', () => {
+    // The gate and the direction stamp live in src/utils and are inlined by
+    // the plugin. A copy in a view is drift waiting to happen.
+    for (const file of readdirSync(viewsDir).filter((f) => f.endsWith('.html'))) {
+      const source = readFileSync(join(viewsDir, file), 'utf8');
+      expect(source, file).not.toContain('PageSwapEvent');
+      expect(source, file).not.toContain('tt-nav-dir');
     }
   });
 
