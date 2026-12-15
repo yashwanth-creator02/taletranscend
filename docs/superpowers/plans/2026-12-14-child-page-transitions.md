@@ -1,5 +1,17 @@
 # Child-Page Layered Transitions Implementation Plan
 
+> **Status: implemented, design superseded in places.** Do not re-execute this plan as written. What shipped on `feat/app-shell-template` differs where the browser ground truth contradicted the draft:
+>
+> - **Direction detection (Tasks 1-2).** `getNavDirection()` / `initNavDirection()` in `src/utils/navigation.ts` do not exist. `pagereveal` fires before the deferred module runs, so the stamp moved to a parser-blocking head script, `src/utils/nav-direction-inline.js`, inlined into every page by `scripts/vite-plugin-shell-template.mjs`. Direction is stamped at first paint, not from a module `pagereveal` listener.
+> - **Boot gate (Task 3).** The gate is no longer copied into each HTML template. It lives once in `src/utils/boot-gate-inline.js` and the same plugin inlines it; the error-page generator no longer carries a copy.
+> - **Back consistency (Task 5).** `safeNavigateBack` and the reader's `goBackToTale` both delegate to `navigateBackTo()` in `src/utils/navigation.ts`, which owns the traversal-vs-push decision. `goBackToTale` no longer re-implements the referrer comparison.
+> - **`replace` navigations** are no longer stamped forward: the history index does not move, so the direction is genuinely unknown and the default cross-fade plays.
+> - **Added beyond the draft:** focus moves to `main#main-content` on a cross-document entry (`focusAfterCrossDocumentEntry()`), a persisted bfcache restore clears a stale `data-nav-dir`, and a development scan warns on duplicate `view-transition-name`s.
+>
+> The constraint this plan states as fact - "unsupported browsers behave identically to before" - needed one fix to hold: the curtain fast path is gated on `'PageSwapEvent' in window`, not just on a same-origin referrer.
+>
+> Current behaviour is documented in `ARCHITECTURE.md` (Cross-document page transitions) and `directives/accessibility_and_ui_standards.md`. Treat those as the source of truth.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make standalone child pages slide in over the shell on entry and slide out on Back, via cross-document View Transitions, without changing the MPA architecture or any routing decision.
