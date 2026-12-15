@@ -9,6 +9,8 @@ vi.mock('@/utils', async (importOriginal) => {
   return {
     ...actual,
     navigateTo: vi.fn(),
+    // Call through, but spy-able: the reader delegates its back decision here.
+    navigateBackTo: vi.fn(actual.navigateBackTo),
   };
 });
 
@@ -73,10 +75,14 @@ describe('ReaderNavigation', () => {
   });
 
   describe('goBackToTale', () => {
-    it('navigates to tale page if taleId exists', () => {
+    it('delegates the back decision to navigateBackTo for the tale', () => {
       readerState.taleId = 'tale-123';
       goBackToTale();
-      expect(utils.navigateTo).toHaveBeenCalledWith('/tales/tale-123');
+      // Only traverse when the previous entry really is this tale.
+      expect(utils.navigateBackTo).toHaveBeenCalledWith('/tales/tale-123', {
+        requireReferrerMatch: true,
+        viaNavigateTo: true,
+      });
     });
 
     it('navigates to library if no taleId', () => {
@@ -117,7 +123,10 @@ describe('ReaderNavigation', () => {
       goBackToTale();
 
       expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
-      expect(utils.navigateTo).toHaveBeenCalledWith('/tales/tale-008');
+      expect(utils.navigateBackTo).toHaveBeenCalledWith('/tales/tale-008', {
+        requireReferrerMatch: true,
+        viaNavigateTo: true,
+      });
     });
   });
 });

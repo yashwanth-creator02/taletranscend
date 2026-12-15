@@ -5,6 +5,7 @@ import { readerState } from './state.js';
 import { initIcons } from '@ui/icons.js';
 import {
   navigateTo,
+  navigateBackTo,
   escapeHtml as escapeHtml,
   taleUrl,
   readerUrl,
@@ -81,35 +82,20 @@ export function applyNavigation(nav) {
  */
 export function goBackToTale() {
   const taleId = readerState.taleId;
-  // Traversal when the previous entry is this tale page: history.back()
-  // lets direction detection (navigation.activation) drive the slide-out.
-  // Referrer + history length are the available previous-entry evidence,
-  // mirroring safeNavigateBack's guards in src/utils/navigation.ts.
-  if (taleId && typeof document !== 'undefined') {
-    const referrer = document.referrer || '';
-    if (referrer && window.history && window.history.length > 1) {
-      try {
-        const referrerUrl = new URL(referrer, window.location.origin);
-        const destinationUrl = new URL(taleUrl(taleId), window.location.origin);
-        if (
-          referrerUrl.origin === window.location.origin &&
-          referrerUrl.pathname === destinationUrl.pathname
-        ) {
-          window.history.back();
-          return;
-        }
-      } catch {
-        // Malformed referrer: fall through to the marked push below.
-      }
-    }
+
+  if (!taleId) {
+    // Push fallback is semantically "back": flag it so the destination
+    // slides out instead of in.
+    markNextNavigationBack();
+    navigateTo('library.html');
+    return;
   }
 
-  // Push fallback is semantically "back": flag it so the destination
-  // slides out instead of in.
-  markNextNavigationBack();
-  if (taleId) {
-    navigateTo(taleUrl(taleId));
-  } else {
-    navigateTo('library.html');
-  }
+  // Traverse only when the previous entry really is this tale — a deep link
+  // must not send the reader somewhere unrelated. navigateBackTo owns the
+  // traversal-vs-push decision for both this and safeNavigateBack.
+  navigateBackTo(taleUrl(taleId), {
+    requireReferrerMatch: true,
+    viaNavigateTo: true,
+  });
 }

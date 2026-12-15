@@ -3,6 +3,7 @@
 
 import { IS_DEV_MODE } from '@config/app.config.js';
 import { createLogger } from './logger.ts';
+import { warnOnDuplicateViewTransitionNames } from './view-transition-names.ts';
 
 const log = createLogger('DevUtils');
 
@@ -46,6 +47,10 @@ export function initDevMode(): void {
       'color: #94a3b8; font-weight: bold; font-size: 11px;',
       'color: #6366f1; font-family: monospace; font-size: 11px;'
     );
+
+    // A duplicate view-transition-name aborts the browser's transition with an
+    // opaque error, so name the offender while developing.
+    warnOnDuplicateViewTransitionNames();
   }
 }
 

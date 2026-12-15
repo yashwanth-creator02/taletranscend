@@ -37,9 +37,12 @@
             if (from > entry) dir = 'back';
             else if (from < entry) dir = 'forward';
           }
-        } else if (type === 'push' || type === 'replace') {
+        } else if (type === 'push') {
           dir = 'forward';
         }
+        // 'replace' keeps the history index, so its direction is genuinely
+        // undeterminable. Stamp nothing and let the default cross-fade play;
+        // a semantically-back replace sets the tt-nav-dir flag above.
       }
     }
 

@@ -58,8 +58,13 @@ describe('nav-direction-inline stamp', () => {
       expect(await run(activation('push', 1, 2))).toBe('forward');
     });
 
-    it('stamps forward for a replace', async () => {
-      expect(await run(activation('replace', 1, 1))).toBe('forward');
+    it('stamps nothing for a replace (index unchanged, direction unknown)', async () => {
+      expect(await run(activation('replace', 1, 1))).toBeNull();
+    });
+
+    it('still honours the back flag on a replace', async () => {
+      sessionStorage.setItem('tt-nav-dir', 'back');
+      expect(await run(activation('replace', 1, 1))).toBe('back');
     });
 
     it('stamps nothing for a reload', async () => {

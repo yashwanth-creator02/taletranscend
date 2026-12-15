@@ -9,6 +9,15 @@
 
 import { test, expect } from '@playwright/test';
 
+// Card clicks need an authenticated uid, which the dev server only resolves
+// against the seeded Firebase emulators (same guard as e2e/specs/contrast.spec.js).
+const PROJECT_ID =
+  process.env.VITE_FIREBASE_PROJECT_ID ?? process.env.GCLOUD_PROJECT ?? 'demo-taletranscend';
+const EMULATOR_ON = process.env.VITE_FIREBASE_USE_EMULATOR === 'true';
+const SEEDED = PROJECT_ID.startsWith('demo-') && EMULATOR_ON;
+const NEEDS_SEEDED =
+  'needs seeded emulator data: npx firebase emulators:exec ... "node e2e/seed-emulator.mjs && npm run e2e"';
+
 const VISITED = () => {
   try {
     localStorage.setItem('tt_has_visited', 'true');
@@ -60,7 +69,7 @@ async function directionRule(page, dir, pseudo) {
 // which still exercises the cross-document push + head stamp. The back
 // handler binds synchronously at module init (src/pages/tale/tale.js), so no
 // settle window is needed.
-async function goLibraryToTale(page) {
+async function firstTaleId(page) {
   await page.goto('/library.html');
   await page.waitForSelector('body.booted');
   await expect(page.locator('#cards-grid .tale-card:not(.animate-pulse)').first()).toBeVisible({
@@ -73,6 +82,11 @@ async function goLibraryToTale(page) {
   if (!taleId) {
     throw new Error('library rendered no tale card to enter');
   }
+  return taleId;
+}
+
+async function goLibraryToTale(page) {
+  const taleId = await firstTaleId(page);
   await page.goto(`/tale.html?id=${encodeURIComponent(taleId)}`);
   await page.waitForSelector('body.booted');
 }
@@ -124,7 +138,9 @@ test.describe('child page transitions', () => {
   test('deep-linked tale back lands on library and consumes the flag', async ({ page }) => {
     // Fresh context, no referrer: safeNavigateBack's assign fallback sets
     // the tt-nav-dir flag, which the destination's head stamp reads once.
-    await page.goto('/tale.html?id=tale-008');
+    // The id comes from the grid so the test holds under any seeded backend.
+    const taleId = await firstTaleId(page);
+    await page.goto(`/tale.html?id=${encodeURIComponent(taleId)}`);
     await page.waitForSelector('body.booted');
 
     await page.click('#btn-back-nav');
@@ -136,6 +152,53 @@ test.describe('child page transitions', () => {
     if (await hasActivation(page)) {
       expect(await page.evaluate(() => document.documentElement.dataset.navDir)).toBe('back');
     }
+  });
+
+  test('card click enters the tale through the real router path @chromium', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'direction assertions are Chromium-only');
+    test.skip(!SEEDED, NEEDS_SEEDED);
+
+    await page.goto('/library.html');
+    await page.waitForSelector('body.booted');
+    const card = page.locator('#cards-grid .tale-card:not(.animate-pulse)').first();
+    await expect(card).toBeVisible({ timeout: 15000 });
+
+    await card.click();
+
+    await page.waitForURL(/\/tales\/|tale\.html\?id=/, { timeout: 15000 });
+    await page.waitForSelector('body.booted');
+    if (await hasActivation(page)) {
+      expect(await page.evaluate(() => document.documentElement.dataset.navDir)).toBe('forward');
+    }
+  });
+
+  test('reveals at DOMContentLoaded even when tale data is slow @chromium', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'timing assertion is Chromium-only');
+    test.skip(!SEEDED, NEEDS_SEEDED);
+
+    await page.goto('/library.html');
+    await page.waitForSelector('body.booted');
+    const card = page.locator('#cards-grid .tale-card:not(.animate-pulse)').first();
+    await expect(card).toBeVisible({ timeout: 15000 });
+
+    // Hold every Firestore tale read for five seconds. The gate's 1.5s
+    // fallback would reveal the page by then, so revealing faster proves the
+    // same-origin DOMContentLoaded path ran — the snapshot is real content.
+    await page.route('**/documents/**/public/data/tales/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await route.continue();
+    });
+
+    const start = Date.now();
+    await card.click();
+    await page.waitForSelector('body.booted', { timeout: 4000 });
+    const elapsed = Date.now() - start;
+
+    expect(elapsed).toBeLessThan(1400);
   });
 
   test('cold load keeps the boot curtain until booted', async ({ page }) => {

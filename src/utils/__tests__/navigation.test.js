@@ -11,7 +11,9 @@ import {
   acknowledgeGate,
   checkNewUserGate,
   safeNavigateBack,
+  navigateBackTo,
   markNextNavigationBack,
+  focusAfterCrossDocumentEntry,
   HAS_VISITED_KEY,
 } from '../navigation.ts';
 import { initDevMode } from '../dev.utils.ts';
@@ -63,6 +65,50 @@ describe('Navigation Utils', () => {
     it('is a no-op and never throws', () => {
       expect(() => readyReveal()).not.toThrow();
       expect(document.documentElement.style.opacity).toBe('');
+    });
+  });
+
+  describe('focusAfterCrossDocumentEntry', () => {
+    it('does nothing without cross-document support', () => {
+      document.body.innerHTML = '<main id="main-content"></main>';
+      focusAfterCrossDocumentEntry();
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('focuses the main landmark on a cross-document entry', () => {
+      vi.stubGlobal('PageSwapEvent', function PageSwapEvent() {});
+      document.body.innerHTML = '<main id="main-content"></main>';
+      focusAfterCrossDocumentEntry();
+      expect(document.activeElement?.id).toBe('main-content');
+      expect(document.getElementById('main-content').getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('does not steal focus from an already-focused control', () => {
+      vi.stubGlobal('PageSwapEvent', function PageSwapEvent() {});
+      document.body.innerHTML = '<main id="main-content"></main><input id="q" />';
+      document.getElementById('q').focus();
+      focusAfterCrossDocumentEntry();
+      expect(document.activeElement.id).toBe('q');
+    });
+  });
+
+  describe('bfcache restore', () => {
+    const pageshow = (persisted) => {
+      const event = new Event('pageshow');
+      event.persisted = persisted;
+      window.dispatchEvent(event);
+    };
+
+    it('clears a stale direction stamp on a persisted restore', () => {
+      document.documentElement.dataset.navDir = 'forward';
+      pageshow(true);
+      expect(document.documentElement.dataset.navDir).toBeUndefined();
+    });
+
+    it('keeps the stamp on a normal pageshow', () => {
+      document.documentElement.dataset.navDir = 'forward';
+      pageshow(false);
+      expect(document.documentElement.dataset.navDir).toBe('forward');
     });
   });
 
@@ -466,6 +512,61 @@ describe('Navigation Utils', () => {
       sessionStorage.removeItem('tt-nav-dir');
       markNextNavigationBack();
       expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
+    });
+  });
+
+  describe('navigateBackTo', () => {
+    beforeEach(() => {
+      delete window.location;
+      window.location = { origin: 'http://localhost:3000', href: '', assign: vi.fn() };
+      sessionStorage.removeItem('tt-nav-dir');
+    });
+
+    it('traverses when the referrer matches the required destination', () => {
+      const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      Object.defineProperty(document, 'referrer', {
+        value: 'http://localhost:3000/tales/tale-008',
+        configurable: true,
+      });
+      Object.defineProperty(window.history, 'length', { value: 2, configurable: true });
+
+      navigateBackTo('/tales/tale-008', { requireReferrerMatch: true });
+
+      expect(backSpy).toHaveBeenCalled();
+      expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
+      backSpy.mockRestore();
+    });
+
+    it('pushes when the referrer is same-origin but a different page', () => {
+      const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      Object.defineProperty(document, 'referrer', {
+        value: 'http://localhost:3000/library.html',
+        configurable: true,
+      });
+      Object.defineProperty(window.history, 'length', { value: 3, configurable: true });
+
+      navigateBackTo('/tales/tale-008', { requireReferrerMatch: true });
+
+      expect(backSpy).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
+      expect(window.location.assign).toHaveBeenCalledWith('/tales/tale-008');
+      backSpy.mockRestore();
+    });
+
+    it('ignores a soft-nav history entry unless asked to trust it', () => {
+      const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      Object.defineProperty(document, 'referrer', { value: '', configurable: true });
+      Object.defineProperty(window.history, 'length', { value: 3, configurable: true });
+      window.history.replaceState({ url: '/library.html' }, '');
+
+      navigateBackTo('/tales/tale-008', { requireReferrerMatch: true });
+      expect(backSpy).not.toHaveBeenCalled();
+
+      navigateBackTo('/tales/tale-008', { allowSoftNavHistory: true });
+      expect(backSpy).toHaveBeenCalled();
+
+      backSpy.mockRestore();
+      window.history.replaceState({}, '');
     });
   });
 });
