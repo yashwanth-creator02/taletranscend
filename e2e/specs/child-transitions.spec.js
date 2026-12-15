@@ -1,9 +1,11 @@
 // Child-page layered transitions: cross-document View Transitions slide a
 // standalone page in over the shell on entry and out on Back. The direction
-// stamps (data-nav-dir on <html>) are the observable contract; the CSS in
-// base.css consumes them. Animation assertions are Chromium-only; cold-load
-// and deep-link behaviour must hold everywhere (Firefox falls back to
-// normal loads, which is correct there).
+// stamps (data-nav-dir on <html>) are the input contract; the rules in
+// base.css turn that into a slide. These tests assert both: the stamp the
+// parser-blocking head script sets, and that the direction-keyed CSS rule is
+// actually wired to the expected keyframe. Animation timing is Chromium-only;
+// cold-load and deep-link behaviour must hold everywhere (Firefox falls back
+// to normal loads, which is correct there).
 
 import { test, expect } from '@playwright/test';
 
@@ -19,10 +21,45 @@ async function hasActivation(page) {
   return page.evaluate(() => Boolean(window.navigation?.activation));
 }
 
+// Returns the cssText of the direction-keyed rule for `pseudo`, or null.
+// Rules live inside `@media (prefers-reduced-motion: no-preference)`, so the
+// walk recurses into grouping rules.
+async function directionRule(page, dir, pseudo) {
+  return page.evaluate(
+    ({ d, p }) => {
+      const walk = (rules) => {
+        for (const rule of Array.from(rules || [])) {
+          const sel = rule.selectorText || '';
+          if (sel.includes('data-nav-dir') && sel.includes(d) && sel.includes(p)) {
+            return rule.cssText;
+          }
+          if (rule.cssRules) {
+            const hit = walk(rule.cssRules);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          const hit = walk(sheet.cssRules);
+          if (hit) return hit;
+        } catch {
+          // Cross-origin stylesheet: not ours.
+        }
+      }
+      return null;
+    },
+    { d: dir, p: pseudo }
+  );
+}
+
 // Enters a tale the way a user does. Card clicks live behind anonymous auth
 // (setupCardInteractions only binds once a uid exists), so under the plain
 // dev server the click can be a no-op; navigate via the tale URL instead,
-// which still exercises the cross-document push + pagereveal direction.
+// which still exercises the cross-document push + head stamp. The back
+// handler binds synchronously at module init (src/pages/tale/tale.js), so no
+// settle window is needed.
 async function goLibraryToTale(page) {
   await page.goto('/library.html');
   await page.waitForSelector('body.booted');
@@ -38,13 +75,6 @@ async function goLibraryToTale(page) {
   }
   await page.goto(`/tale.html?id=${encodeURIComponent(taleId)}`);
   await page.waitForSelector('body.booted');
-  // The back-button handler binds after auth/data resolves (setupTaleBackButton
-  // runs late in tale.js init, after readyReveal). Wait until it is live:
-  // a click before binding falls through to the raw href (a plain push).
-  // The back handler binds synchronously at module init now; a short
-  // settle covers slow dev-server module loads. (Previously it bound
-  // after async data load, racing body.booted and losing the traversal.)
-  await page.waitForTimeout(300);
 }
 
 test.describe('child page transitions', () => {
@@ -52,7 +82,7 @@ test.describe('child page transitions', () => {
     await page.addInitScript(VISITED);
   });
 
-  test('library to tale: data-nav-dir=forward is set on the tale page @chromium', async ({
+  test('library to tale: forward stamp and forward slide CSS @chromium', async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -65,9 +95,12 @@ test.describe('child page transitions', () => {
       test.skip(true, 'navigation.activation unavailable in this Chromium build');
     }
     expect(await page.evaluate(() => document.documentElement.dataset.navDir)).toBe('forward');
+    // The stamp is only useful if base.css turns it into a slide.
+    const rule = await directionRule(page, 'forward', '::view-transition-new(root)');
+    expect(rule).toContain('tt-slide-in-right');
   });
 
-  test('tale back button returns to library and sets data-nav-dir=back @chromium', async ({
+  test('tale back button returns to library with a back stamp and slide-out CSS @chromium', async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -84,11 +117,13 @@ test.describe('child page transitions', () => {
       test.skip(true, 'navigation.activation unavailable in this Chromium build');
     }
     expect(await page.evaluate(() => document.documentElement.dataset.navDir)).toBe('back');
+    const rule = await directionRule(page, 'back', '::view-transition-old(root)');
+    expect(rule).toContain('tt-slide-out-right');
   });
 
-  test('deep-linked tale back lands on library (flag path)', async ({ page }) => {
+  test('deep-linked tale back lands on library and consumes the flag', async ({ page }) => {
     // Fresh context, no referrer: safeNavigateBack's assign fallback sets
-    // the tt-nav-dir flag, which the destination reads exactly once.
+    // the tt-nav-dir flag, which the destination's head stamp reads once.
     await page.goto('/tale.html?id=tale-008');
     await page.waitForSelector('body.booted');
 
@@ -97,6 +132,10 @@ test.describe('child page transitions', () => {
     await page.waitForSelector('body.booted');
 
     expect(await page.evaluate(() => sessionStorage.getItem('tt-nav-dir'))).toBeNull();
+    // The flag must also have produced a back stamp where activation exists.
+    if (await hasActivation(page)) {
+      expect(await page.evaluate(() => document.documentElement.dataset.navDir)).toBe('back');
+    }
   });
 
   test('cold load keeps the boot curtain until booted', async ({ page }) => {
@@ -106,7 +145,9 @@ test.describe('child page transitions', () => {
     await expect(page.locator('main#main-content')).toBeVisible();
   });
 
-  test('reduced motion: no directional slide is applied @chromium', async ({ page }, testInfo) => {
+  test('reduced motion: no directional slide animation runs @chromium', async ({
+    page,
+  }, testInfo) => {
     test.skip(
       testInfo.project.name !== 'chromium',
       'reduced-motion slide assertions are Chromium-only'
@@ -114,11 +155,14 @@ test.describe('child page transitions', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await goLibraryToTale(page);
 
-    // The @view-transition opt-in lives inside no-preference, so under
-    // reduced motion no slide keyframe runs: the new page settles at rest.
-    const transform = await page.evaluate(
-      () => getComputedStyle(document.documentElement).transform
-    );
-    expect(transform).toBe('none');
+    const state = await page.evaluate(() => ({
+      reduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      slides: document
+        .getAnimations()
+        .map((a) => a.animationName || '')
+        .filter((name) => name.startsWith('tt-slide')),
+    }));
+    expect(state.reduce).toBe(true);
+    expect(state.slides).toEqual([]);
   });
 });

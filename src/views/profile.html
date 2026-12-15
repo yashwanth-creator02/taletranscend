@@ -158,10 +158,20 @@
       // Same-origin internal navigation: reveal at DOMContentLoaded so a
       // cross-document view transition snapshots real content, not the
       // curtain. Cold loads (typed URL, refresh, external) keep the gate.
-      if (document.referrer && document.referrer.startsWith(location.origin)) {
-        document.addEventListener('DOMContentLoaded', function () {
-          document.body.classList.add('booted');
-        });
+      // Reveal at DOMContentLoaded for same-origin internal navigations so a
+      // cross-document View Transition snapshots real content, not the curtain.
+      // Gate on cross-document support: elsewhere keep the curtain until
+      // readyReveal(), exactly as before.
+      if ('PageSwapEvent' in window && document.referrer) {
+        try {
+          if (new URL(document.referrer).origin === location.origin) {
+            document.addEventListener('DOMContentLoaded', function () {
+              document.body.classList.add('booted');
+            });
+          }
+        } catch (e) {
+          // Malformed referrer: keep the curtain.
+        }
       }
       setTimeout(function () {
         if (document.body && !document.body.classList.contains('booted')) {

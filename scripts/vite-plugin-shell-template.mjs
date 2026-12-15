@@ -39,23 +39,36 @@ function replaceOnce(html, pattern, build, where) {
   return html.replace(pattern, build);
 }
 
-export function injectShell(html, filename, template) {
-  if (!SHELL_PAGES.has(filename)) return html;
+export function injectShell(html, filename, template, navdirScript = '') {
+  let out = html;
+
+  // The direction stamp runs on every page (parser-blocking, before first
+  // paint) so a cross-document View Transition snapshots the right direction
+  // regardless of how slow the page's module bundle is to arrive.
+  if (navdirScript) {
+    const script = `<script>\n${navdirScript.trim()}\n    </script>`;
+    out = replaceOnce(out, /<\/head>/i, (m) => `${script}\n  ${m}`, '</head>');
+  }
+
+  if (!SHELL_PAGES.has(filename)) return out;
 
   const head = extractSegment(template, MARKERS.head);
   const top = extractSegment(template, MARKERS.top);
   const bottom = extractSegment(template, MARKERS.bottom);
 
-  let out = html;
   if (head) out = replaceOnce(out, /<\/head>/i, (m) => `${head}\n  ${m}`, '</head>');
   out = replaceOnce(out, /<body[^>]*>/i, (m) => `${m}\n${top}`, '<body>');
   out = replaceOnce(out, /<\/body>/i, (m) => `${bottom}\n  ${m}`, '</body>');
   return out;
 }
 
-export function shellTemplatePlugin({ viewsDir = join(process.cwd(), 'src/views') } = {}) {
-  // Re-read per call so a shell.html edit shows up on the next dev request.
+export function shellTemplatePlugin({
+  viewsDir = join(process.cwd(), 'src/views'),
+  navdirFile = join(process.cwd(), 'src/utils/nav-direction-inline.js'),
+} = {}) {
+  // Re-read per call so edits show up on the next dev request.
   const read = () => readFileSync(join(viewsDir, 'shell.html'), 'utf8');
+  const readNavdir = () => readFileSync(navdirFile, 'utf8');
 
   return {
     name: 'taletranscend:shell-template',
@@ -63,7 +76,7 @@ export function shellTemplatePlugin({ viewsDir = join(process.cwd(), 'src/views'
       order: 'pre',
       handler(html, ctx) {
         const filename = ctx.filename.replace(/\\/g, '/').split('/').pop();
-        return injectShell(html, filename, read());
+        return injectShell(html, filename, read(), readNavdir());
       },
     },
   };

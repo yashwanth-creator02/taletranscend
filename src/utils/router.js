@@ -367,11 +367,19 @@ export async function softNavigate(targetUrl, { isPopState = false, forceReload 
 
     if (document.startViewTransition && !prefersReduced) {
       // Same-document swaps use the default cross-fade only. data-nav-dir is
-      // stamped at document load (pagereveal) for cross-document moves;
-      // without clearing it here, a stale direction would restyle this swap.
-      delete document.documentElement.dataset.navDir;
-      const transition = document.startViewTransition(() => doSwap());
-      await transition.finished;
+      // stamped at load by the parser-blocking head script for cross-document
+      // moves; without clearing it here, a stale direction would restyle this
+      // swap. The chrome's cross-document names are dropped for the same
+      // reason: this swap keeps its original single-root cross-fade instead of
+      // cross-fading the top bar and dock separately.
+      const root = document.documentElement;
+      delete root.dataset.navDir;
+      root.dataset.softNav = '';
+      try {
+        await document.startViewTransition(() => doSwap()).finished;
+      } finally {
+        delete root.dataset.softNav;
+      }
     } else {
       doSwap();
     }

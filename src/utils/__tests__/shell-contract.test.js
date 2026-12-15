@@ -83,9 +83,28 @@ describe('shell injection', () => {
     }
   });
 
-  it('leaves non-shell pages untouched', () => {
+  it('injects the direction stamp, but no chrome, into non-shell pages', () => {
+    const html = view('profile');
+    const out = injectShell(html, 'profile.html', template(), '/* navdir-stamp */');
+    expect(out.match(/\/\* navdir-stamp \*\//g)).toHaveLength(1);
+    expect(out.indexOf('/* navdir-stamp */')).toBeLessThan(out.indexOf('</head>'));
+    // Standalone pages own their own boot curtain, but never the shared chrome.
+    for (const id of SHELL_IDS.filter((x) => x !== 'app-boot-curtain')) {
+      expect(out, id).not.toContain(`id="${id}"`);
+    }
+  });
+
+  it('leaves a page untouched when no direction script is supplied', () => {
     const html = view('profile');
     expect(injectShell(html, 'profile.html', template())).toBe(html);
+  });
+
+  it('injects one direction stamp into every shell page <head>', () => {
+    for (const page of ['index', 'library', 'toc']) {
+      const out = injectShell(view(page), `${page}.html`, template(), '/* navdir-stamp */');
+      expect(out.match(/\/\* navdir-stamp \*\//g), page).toHaveLength(1);
+      expect(out.indexOf('/* navdir-stamp */'), page).toBeLessThan(out.indexOf('</head>'));
+    }
   });
 
   it('fails loudly when the template has no markers', () => {

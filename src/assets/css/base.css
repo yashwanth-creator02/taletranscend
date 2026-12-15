@@ -859,6 +859,13 @@ select:focus-visible {
     #app-dock {
       view-transition-name: app-dock;
     }
+    /* Same-document soft navigation keeps its original single-root cross-fade:
+       router.js sets data-soft-nav for the duration so the chrome names do not
+       make the top bar and dock fade independently on Home/Library/TOC swaps. */
+    html[data-soft-nav] #app-nav,
+    html[data-soft-nav] #app-dock {
+      view-transition-name: none;
+    }
   }
 }
 

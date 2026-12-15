@@ -155,7 +155,6 @@ export function initPageReveal(): void {
       return;
     }
     initRouter();
-    initNavDirection();
     initGlobalPaletteShortcut();
     initScrollToTop();
   }
@@ -300,111 +299,11 @@ export function navigateTo(target: string, delay = 0): void {
   }, TRANSITION_DURATION_MS + delay);
 }
 
-export type NavDirection = 'forward' | 'back';
-
-export type NavActivationLike =
-  | {
-      navigationType?: string;
-      entry?: { index?: number } | null;
-      from?: { index?: number } | null;
-    }
-  | null
-  | undefined;
-
-/**
- * Resolves the direction of the navigation that revealed this document.
- * Pure: no DOM or storage access. Rule order: an explicit stored 'back'
- * flag (deep-link push, see safeNavigateBack) beats the activation type;
- * a traverse compares entry indices; push/replace is forward; anything
- * else (reload, unsupported, shape mismatch) is undefined so the default
- * cross-fade applies.
- */
-export function getNavDirection(
-  activation: NavActivationLike,
-  storedFlag: string | null | undefined
-): NavDirection | undefined {
-  if (storedFlag === 'back') return 'back';
-
-  if (!activation || typeof activation !== 'object') return undefined;
-
-  if (activation.navigationType === 'traverse') {
-    const fromIndex = activation.from?.index;
-    const entryIndex = activation.entry?.index;
-    if (typeof fromIndex !== 'number' || typeof entryIndex !== 'number') return undefined;
-    if (fromIndex > entryIndex) return 'back';
-    if (fromIndex < entryIndex) return 'forward';
-    return undefined;
-  }
-
-  if (activation.navigationType === 'push' || activation.navigationType === 'replace') {
-    return 'forward';
-  }
-
-  return undefined;
-}
-
-let navDirectionWired = false;
-
-/**
- * One-shot pagereveal listener that stamps `data-nav-dir` on <html> for the
- * directional cross-document transition CSS in base.css. Feature-detected:
- * where `navigation.activation` is unavailable nothing is set and the
- * default fade applies. The `tt-nav-dir` session flag is read once and
- * deleted immediately.
- */
-export function initNavDirection(): void {
-  if (typeof window === 'undefined' || navDirectionWired) return;
-  if (typeof window.addEventListener !== 'function') return;
-  const nav = (window as { navigation?: { activation?: NavActivationLike } }).navigation;
-  if (!('navigationActivation' in window) && !nav?.activation) return;
-
-  navDirectionWired = true;
-
-  // Sync stamp: pagereveal fires before deferred page modules run (observed
-  // ~33ms in Chromium, readyState interactive), so a listener registered
-  // here would miss it. activation stays readable after load, so stamp now
-  // from activation + flag, consuming the flag (read once, deleted) exactly
-  // as the pagereveal contract requires.
-  const stamp = (consume: boolean) => {
-    if (typeof document !== 'undefined' && document.documentElement.dataset.navDir) {
-      if (consume) consumeFlag();
-      return;
-    }
-    const activation = (window as { navigation?: { activation?: NavActivationLike } }).navigation
-      ?.activation;
-    const direction = getNavDirection(activation, readFlag());
-    if (consume) consumeFlag();
-    if (direction && typeof document !== 'undefined') {
-      document.documentElement.dataset.navDir = direction;
-    }
-  };
-
-  const readFlag = (): string | null => {
-    try {
-      return window.sessionStorage.getItem('tt-nav-dir');
-    } catch {
-      return null;
-    }
-  };
-
-  const consumeFlag = () => {
-    try {
-      window.sessionStorage.removeItem('tt-nav-dir');
-    } catch {
-      // Ignore storage restrictions.
-    }
-  };
-
-  stamp(true);
-  // Kept for the case init ran before pagereveal, and bfcache restores.
-  // Never clobbers a direction already stamped (see stamp guard).
-  window.addEventListener('pagereveal', () => stamp(true), { once: true });
-}
-
 /**
  * Marks the next navigation as semantically "back" even though it is a push
- * (see safeNavigateBack's fallback and the reader's goBackToTale).
- * initNavDirection's pagereveal listener reads and deletes the flag.
+ * (see safeNavigateBack's fallback and the reader's goBackToTale). The
+ * parser-blocking head stamp in src/utils/nav-direction-inline.js reads and
+ * deletes this flag before first paint, so the destination slides out.
  */
 export function markNextNavigationBack(): void {
   try {
@@ -466,8 +365,9 @@ export function safeNavigateBack(fallback = '/index.html'): void {
   }
 
   // Safe fallback to home or specified destination instead of login.
-  // This push is semantically "back", so mark it for initNavDirection:
-  // without the flag the destination would slide in forward instead of out.
+  // This push is semantically "back", so mark it for the head stamp in
+  // nav-direction-inline.js: without the flag the destination would slide in
+  // forward instead of out.
   markNextNavigationBack();
   if (typeof window.location.assign === 'function') {
     window.location.assign(resolvedFallback);
