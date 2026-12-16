@@ -59,14 +59,14 @@ import {
 } from './index.js';
 
 import {
+  db,
   getDoc,
-  setDoc,
   serverTimestamp,
   refs,
   getDocs,
   addDoc,
   updateDoc,
-  deleteDoc,
+  runTransaction,
   query,
   orderBy,
   limit,
@@ -696,23 +696,33 @@ function _bindCommentEvents() {
 
       btn.disabled = true;
       const willLike = !comment.liked;
-      const newCount = Math.max(0, (comment.likes || 0) + (willLike ? 1 : -1));
       comment.liked = willLike;
-      comment.likes = newCount;
+      comment.likes = Math.max(0, (comment.likes || 0) + (willLike ? 1 : -1));
 
       try {
-        if (willLike) {
-          await setDoc(refs.commentLike(readerState.taleId, commentId, readerState.userId), {
-            userId: readerState.userId,
-            createdAt: serverTimestamp(),
-          });
-        } else {
-          await deleteDoc(refs.commentLike(readerState.taleId, commentId, readerState.userId));
-        }
+        // The like doc and the comment's likeCount move in one transaction so
+        // concurrent likes never overwrite each other's count.
+        const count = await runTransaction(db, async (tx) => {
+          const commentRef = refs.comment(readerState.taleId, commentId);
+          const likeRef = refs.commentLike(readerState.taleId, commentId, readerState.userId);
+          const snap = await tx.get(commentRef);
+          if (!snap.exists()) throw new Error('Comment not found');
+          const current = snap.data()?.likeCount ?? 0;
 
-        await updateDoc(refs.comment(readerState.taleId, commentId), {
-          likeCount: newCount,
+          if (willLike) {
+            tx.set(likeRef, {
+              userId: readerState.userId,
+              createdAt: serverTimestamp(),
+            });
+            tx.update(commentRef, { likeCount: current + 1 });
+            return current + 1;
+          }
+          tx.delete(likeRef);
+          if (current === 0) return 0;
+          tx.update(commentRef, { likeCount: current - 1 });
+          return current - 1;
         });
+        comment.likes = count;
       } catch (err) {
         log.error('Like toggle failed:', err);
         comment.liked = !willLike;
@@ -1021,23 +1031,38 @@ function _bindCommentEvents() {
 
       btn.disabled = true;
       const willLike = !reply.liked;
-      const newCount = Math.max(0, (reply.likes || 0) + (willLike ? 1 : -1));
       reply.liked = willLike;
-      reply.likes = newCount;
+      reply.likes = Math.max(0, (reply.likes || 0) + (willLike ? 1 : -1));
 
       try {
-        if (willLike) {
-          await setDoc(refs.commentLike(readerState.taleId, replyId, readerState.userId), {
-            userId: readerState.userId,
-            createdAt: serverTimestamp(),
-          });
-        } else {
-          await deleteDoc(refs.commentLike(readerState.taleId, replyId, readerState.userId));
-        }
+        // Reply likes live in their own /likes/{uid} subcollection; the doc and
+        // likeCount commit in one transaction, like comment likes.
+        const count = await runTransaction(db, async (tx) => {
+          const replyRef = refs.commentReply(readerState.taleId, commentId, replyId);
+          const likeRef = refs.commentReplyLike(
+            readerState.taleId,
+            commentId,
+            replyId,
+            readerState.userId
+          );
+          const snap = await tx.get(replyRef);
+          if (!snap.exists()) throw new Error('Reply not found');
+          const current = snap.data()?.likeCount ?? 0;
 
-        await updateDoc(refs.commentReply(readerState.taleId, commentId, replyId), {
-          likeCount: newCount,
+          if (willLike) {
+            tx.set(likeRef, {
+              userId: readerState.userId,
+              createdAt: serverTimestamp(),
+            });
+            tx.update(replyRef, { likeCount: current + 1 });
+            return current + 1;
+          }
+          tx.delete(likeRef);
+          if (current === 0) return 0;
+          tx.update(replyRef, { likeCount: current - 1 });
+          return current - 1;
         });
+        reply.likes = count;
       } catch (err) {
         log.error('Reply like failed:', err);
         reply.liked = !willLike;

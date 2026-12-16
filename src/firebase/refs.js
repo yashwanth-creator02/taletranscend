@@ -49,6 +49,14 @@ export const refs = {
   /** Single like document (keyed by userId) */
   commentLike: (taleId, commentId, uid) => doc(db, PATHS.commentLike(taleId, commentId, uid)),
 
+  /** Likes subcollection inside a reply */
+  commentReplyLikes: (taleId, commentId, replyId) =>
+    collection(db, PATHS.commentReplyLikes(taleId, commentId, replyId)),
+
+  /** Single reply like document (keyed by userId) */
+  commentReplyLike: (taleId, commentId, replyId, uid) =>
+    doc(db, PATHS.commentReplyLike(taleId, commentId, replyId, uid)),
+
   /** Reactions subcollection for a tale */
   taleReactions: (taleId) => collection(db, PATHS.taleReactions(taleId)),
 

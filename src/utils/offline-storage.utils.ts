@@ -1,8 +1,10 @@
 // src/utils/offline-storage.utils.ts
+// Offline cache is scoped per user: a shared browser must never show one
+// account's shelf or saved tales to another.
 import { openDB, IDBPDatabase } from 'idb';
 
 const DB_NAME = 'taletranscend-offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export interface OfflineTale {
   id: string;
@@ -15,6 +17,7 @@ export interface OfflineTale {
 }
 
 export interface OfflineBookmark {
+  userId: string;
   taleId: string;
   taleTitle: string;
   coverUrl: string;
@@ -33,19 +36,27 @@ async function getDB() {
   if (_db) return _db;
 
   _db = openDB(DB_NAME, DB_VERSION, {
-    upgrade(db) {
+    upgrade(db, oldVersion) {
       // Store full tale content for the reader
       if (!db.objectStoreNames.contains('reader')) {
         db.createObjectStore('reader', { keyPath: 'id' });
       }
-      // Store bookmarks for the shelf
+      // v1 keyed the shelf by taleId alone, which shared bookmarks between
+      // accounts on the same browser; v2 keys by [userId, taleId].
+      if (oldVersion < 2 && db.objectStoreNames.contains('shelf')) {
+        db.deleteObjectStore('shelf');
+      }
       if (!db.objectStoreNames.contains('shelf')) {
-        db.createObjectStore('shelf', { keyPath: 'taleId' });
+        db.createObjectStore('shelf', { keyPath: ['userId', 'taleId'] });
       }
     },
   });
 
   return _db;
+}
+
+function userRange(userId: string): IDBKeyRange {
+  return IDBKeyRange.bound([userId, ''], [userId, '\uffff']);
 }
 
 /* ─────────────────────────────────────────────
@@ -89,22 +100,26 @@ export async function saveBookmarkOffline(bookmark: OfflineBookmark): Promise<vo
 }
 
 /**
- * Retrieves all offline bookmarks.
+ * Retrieves all offline bookmarks for one user.
  */
-export async function getBookmarksOffline(): Promise<OfflineBookmark[]> {
+export async function getBookmarksOffline(userId: string): Promise<OfflineBookmark[]> {
   const db = await getDB();
-  return db.getAll('shelf');
+  if (!userId) return [];
+  return db.getAll('shelf', userRange(userId));
 }
 
 /**
- * Saves multiple bookmarks at once (sync).
+ * Replaces a user's offline bookmarks with the given set (sync).
  */
-export async function syncBookmarksOffline(bookmarks: OfflineBookmark[]): Promise<void> {
+export async function syncBookmarksOffline(
+  userId: string,
+  bookmarks: OfflineBookmark[]
+): Promise<void> {
   const db = await getDB();
   const tx = db.transaction('shelf', 'readwrite');
-  await tx.store.clear();
+  await tx.store.delete(userRange(userId));
   for (const b of bookmarks) {
-    await tx.store.put(b);
+    await tx.store.put({ ...b, userId });
   }
   await tx.done;
 }
@@ -112,7 +127,7 @@ export async function syncBookmarksOffline(bookmarks: OfflineBookmark[]): Promis
 /**
  * Removes a bookmark from offline storage.
  */
-export async function removeBookmarkOffline(taleId: string): Promise<void> {
+export async function removeBookmarkOffline(userId: string, taleId: string): Promise<void> {
   const db = await getDB();
-  await db.delete('shelf', taleId);
+  await db.delete('shelf', [userId, taleId]);
 }

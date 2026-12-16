@@ -1,7 +1,7 @@
 // src/pages/contribution/__tests__/publish.test.js
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { publishFullTale } from '../publish.js';
-import { auth, setDoc, updateDoc } from '@fb/index.js';
+import { auth, updateDoc, writeBatch } from '@fb/index.js';
 import { state } from '../state.js';
 import { saveAllChapters, syncMetadataFromDom } from '../cloud.js';
 
@@ -63,8 +63,17 @@ vi.mock('@/utils', async (importOriginal) => {
 import * as utils from '@/utils';
 
 describe('Publish Pipeline', () => {
+  let batch;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    batch = {
+      set: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined),
+    };
+    vi.mocked(writeBatch).mockReturnValue(batch);
 
     // Reset mock defaults
     vi.mocked(utils.guardOffline).mockReturnValue(false);
@@ -130,7 +139,6 @@ describe('Publish Pipeline', () => {
   });
 
   it('successfully publishes a tale', async () => {
-    vi.mocked(setDoc).mockResolvedValue(undefined);
     vi.mocked(updateDoc).mockResolvedValue(undefined);
     vi.mocked(saveAllChapters).mockResolvedValue(undefined);
 
@@ -138,18 +146,18 @@ describe('Publish Pipeline', () => {
 
     expect(syncMetadataFromDom).toHaveBeenCalled();
     expect(saveAllChapters).toHaveBeenCalledWith('u1');
-    expect(setDoc).toHaveBeenCalled();
+    expect(batch.set).toHaveBeenCalled();
+    expect(batch.commit).toHaveBeenCalled();
     expect(document.getElementById('stat-status').textContent).toContain('Published successfully');
   });
 
   it('writes a tale payload the deployed rules accept (published, not pending)', async () => {
-    vi.mocked(setDoc).mockResolvedValue(undefined);
     vi.mocked(updateDoc).mockResolvedValue(undefined);
     vi.mocked(saveAllChapters).mockResolvedValue(undefined);
 
     await publishFullTale();
 
-    const taleWrite = vi.mocked(setDoc).mock.calls.find(([ref]) => /^tales\/[^/]+$/.test(ref));
+    const taleWrite = batch.set.mock.calls.find(([ref]) => /^tales\/[^/]+$/.test(ref));
     expect(taleWrite).toBeDefined();
     const payload = taleWrite[1];
 
@@ -161,16 +169,14 @@ describe('Publish Pipeline', () => {
     expect(payload.publishedAt).toBeDefined();
     expect(payload.reviewedBy).toBe('auto-approve');
 
-    // No second write to the same tale document: a follow-up updateDoc is
-    // always denied by respectsCooldown() (5s since updatedAt).
-    const taleUpdates = vi
-      .mocked(updateDoc)
-      .mock.calls.filter(([ref]) => /^tales\/[^/]+$/.test(ref));
+    // No second write to the same tale document in the same publish: a
+    // follow-up update on a freshly created tale is denied by respectsCooldown().
+    const taleUpdates = batch.update.mock.calls.filter(([ref]) => /^tales\/[^/]+$/.test(ref));
     expect(taleUpdates).toHaveLength(0);
+    expect(batch.commit).toHaveBeenCalledTimes(1);
   });
 
   it('writes chapter payloads with index and createdAt, which the chapters rules require', async () => {
-    vi.mocked(setDoc).mockResolvedValue(undefined);
     vi.mocked(updateDoc).mockResolvedValue(undefined);
     vi.mocked(saveAllChapters).mockResolvedValue(undefined);
 
@@ -181,9 +187,9 @@ describe('Publish Pipeline', () => {
 
     await publishFullTale();
 
-    const chapterWrites = vi
-      .mocked(setDoc)
-      .mock.calls.filter(([ref]) => /^tales\/[^/]+\/chapters\/\d+$/.test(ref));
+    const chapterWrites = batch.set.mock.calls.filter(([ref]) =>
+      /^tales\/[^/]+\/chapters\/\d+$/.test(ref)
+    );
 
     expect(chapterWrites).toHaveLength(2);
     chapterWrites.forEach(([, payload], i) => {
@@ -195,7 +201,6 @@ describe('Publish Pipeline', () => {
   });
 
   it('successfully updates an already published tale', async () => {
-    vi.mocked(setDoc).mockResolvedValue(undefined);
     vi.mocked(updateDoc).mockResolvedValue(undefined);
 
     state.publishedTaleId = 'existing-tale-123';
@@ -204,8 +209,9 @@ describe('Publish Pipeline', () => {
     await publishFullTale();
 
     expect(syncMetadataFromDom).toHaveBeenCalled();
-    expect(updateDoc).toHaveBeenCalled();
-    expect(setDoc).toHaveBeenCalled(); // For chapters
+    expect(batch.update).toHaveBeenCalled();
+    expect(batch.set).toHaveBeenCalled(); // For chapters
+    expect(batch.commit).toHaveBeenCalledTimes(1);
     expect(document.getElementById('stat-status').textContent).toContain('Updated successfully');
   });
 
@@ -249,7 +255,6 @@ describe('Publish Pipeline', () => {
       authorEmail: 'jane@example.com',
       authorBio: 'Chronicler of old.',
     });
-    vi.mocked(setDoc).mockResolvedValue(undefined);
     vi.mocked(updateDoc).mockResolvedValue(undefined);
     vi.mocked(saveAllChapters).mockResolvedValue(undefined);
 
@@ -274,10 +279,21 @@ describe('Publish Pipeline', () => {
       authorBio: '',
     });
     expect(saveAllChapters).toHaveBeenCalledWith('u1');
-    expect(setDoc).toHaveBeenCalled();
+    expect(batch.set).toHaveBeenCalled();
   });
 
-  it.skip('handles publish failure gracefully', async () => {
+  it('aborts without success when the publish batch commit fails', async () => {
+    vi.mocked(saveAllChapters).mockResolvedValue(undefined);
+    batch.commit.mockRejectedValue(new Error('permission-denied'));
+
+    await publishFullTale();
+
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('stat-status').textContent).not.toContain('Published');
+    expect(document.getElementById('stat-status').textContent).toContain('Publish failed');
+  });
+
+  it('reports a failure when saving draft chapters fails', async () => {
     vi.mocked(saveAllChapters).mockRejectedValue(new Error('Save failed'));
 
     await publishFullTale();

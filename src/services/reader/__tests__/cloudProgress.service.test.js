@@ -4,7 +4,7 @@ import {
   getCloudProgress,
   scheduleProgressSync,
 } from '../cloudProgress.service.js';
-import { getDoc, setDoc, getDocs, refs, serverTimestamp } from '@fb/index.js';
+import { getDoc, setDoc, getDocs, refs, serverTimestamp, runTransaction } from '@fb/index.js';
 import { createChapterProgress, createTaleProgress } from '@state/index.js';
 
 // Mock @state/index.js
@@ -78,6 +78,12 @@ describe('CloudProgressService', () => {
     it('should sync progress to cloud when online', async () => {
       setDoc.mockResolvedValue(undefined);
       serverTimestamp.mockReturnValue('mock-timestamp');
+      let txSet;
+      runTransaction.mockImplementationOnce(async (_db, fn) => {
+        const tx = { get: vi.fn(async () => ({ exists: () => false })), set: vi.fn() };
+        txSet = tx.set;
+        return fn(tx);
+      });
 
       await syncChapterProgressToCloud({
         userId: 'u1',
@@ -90,8 +96,7 @@ describe('CloudProgressService', () => {
 
       expect(refs.progressChapter).toHaveBeenCalledWith('u1', 't1', 0);
       expect(refs.progress).toHaveBeenCalledWith('u1', 't1');
-      expect(setDoc).toHaveBeenCalledTimes(2);
-      expect(setDoc).toHaveBeenCalledWith(
+      expect(txSet).toHaveBeenCalledWith(
         'users/u1/readerProgress/t1/chapters/0',
         {
           scrollPercent: 50,
@@ -108,6 +113,37 @@ describe('CloudProgressService', () => {
         },
         { merge: true }
       );
+    });
+
+    it('does not move progress backward unless allowBackward is set', async () => {
+      setDoc.mockResolvedValue(undefined);
+      serverTimestamp.mockReturnValue('mock-timestamp');
+      let txSet;
+      runTransaction.mockImplementation(async (_db, fn) => {
+        const tx = {
+          get: vi.fn(async () => ({ exists: () => true, data: () => ({ scrollPercent: 80 }) })),
+          set: vi.fn(),
+        };
+        txSet = tx.set;
+        return fn(tx);
+      });
+
+      await syncChapterProgressToCloud({
+        userId: 'u1',
+        taleId: 't1',
+        chapterIndex: 0,
+        scrollPercent: 12,
+      });
+      expect(txSet).not.toHaveBeenCalled();
+
+      await syncChapterProgressToCloud({
+        userId: 'u1',
+        taleId: 't1',
+        chapterIndex: 0,
+        scrollPercent: 0,
+        allowBackward: true,
+      });
+      expect(txSet).toHaveBeenCalled();
     });
 
     it('should handle sync failure silently', async () => {
@@ -237,7 +273,8 @@ describe('CloudProgressService', () => {
       await Promise.resolve();
 
       // Should only call sync once for the last payload
-      expect(setDoc).toHaveBeenCalledTimes(2); // One for chapter, one for tale
+      expect(setDoc).toHaveBeenCalledTimes(1); // tale-level write; chapter goes through the transaction
+      expect(runTransaction).toHaveBeenCalledTimes(1);
     });
 
     it('should return early if missing params', () => {

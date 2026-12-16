@@ -18,7 +18,7 @@
 // Single tales collection replaces the old community_tales / pending_tales split.
 // The status field on the tale document handles the moderation pipeline.
 
-import { auth, setDoc, updateDoc, serverTimestamp, refs } from '@fb/index.js';
+import { auth, db, writeBatch, updateDoc, serverTimestamp, refs } from '@fb/index.js';
 import { showToast } from '@ui/components/toast.js';
 import { cacheService } from '@services/cache.service.js';
 import { getAuthorStatus, registerAuthor } from '@services/author.service.js';
@@ -302,46 +302,27 @@ async function _doPublish(userId, authorStatus = null) {
       updatedAt: serverTimestamp(),
     };
 
-    await safeAsync(updateDoc(taleRef, updatePayload), {
-      logContext: 'pages.contribution.publish.updatePublishedTaleDoc',
+    /* Update the tale and all chapters in one atomic batch: a denied or
+     * failed write must never leave a half-updated tale behind. */
+    const batch = writeBatch(db);
+    batch.update(taleRef, updatePayload);
+
+    state.chapters.forEach((chapter, index) => {
+      const chapterWordCount = countWords(chapter.content);
+      const chapterReadMins = estimateReadMins(chapterWordCount);
+      const chapterPayload = _validateChapterForPublish(chapter, index);
+      batch.set(
+        refs.chapter(id, index),
+        {
+          ...chapterPayload,
+          estimatedReadMins: chapterReadMins,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     });
 
-    /* Write/Update all chapters */
-    await safeAsync(
-      Promise.all(
-        state.chapters.map(async (chapter, index) => {
-          const chapterWordCount = countWords(chapter.content);
-          const chapterReadMins = estimateReadMins(chapterWordCount);
-
-          const chapterPayload = {
-            chapterNum: index + 1,
-            title: chapter.title?.trim() || `Fragment ${index + 1}`,
-            content: chapter.content || '',
-            wordCount: chapterWordCount,
-            // Public chapter rules require an INTEGER index on both create and
-            // update (firestore.rules isValidInt('index', 0, 1000)). Omitting it
-            // made every published-chapter write a silent permission-denied.
-            index,
-          };
-
-          const chapterValidated = validateData(DraftChapterSchema, chapterPayload);
-          if (!chapterValidated.success) {
-            throw new Error(`Chapter ${index + 1} Validation Error: ${chapterValidated.error}`);
-          }
-
-          await setDoc(
-            refs.chapter(id, index),
-            {
-              ...chapterValidated.data,
-              estimatedReadMins: chapterReadMins,
-              updatedAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-        })
-      ),
-      { logContext: 'pages.contribution.publish.writePublishedChapters' }
-    );
+    await batch.commit();
 
     cacheService.invalidateTale(id);
     cacheService.invalidateTales();
@@ -350,9 +331,7 @@ async function _doPublish(userId, authorStatus = null) {
   }
 
   /* ── Step 1: Save all chapters to draft ─────────────────── */
-  await safeAsync(saveAllChapters(userId), {
-    logContext: 'pages.contribution.publish.saveDraftChapters',
-  });
+  await saveAllChapters(userId);
 
   /* ── Step 2: Determine tale ID ──────────────────────────── */
   const id = state.draftId !== 'new' ? state.draftId : _generateId();
@@ -419,75 +398,53 @@ async function _doPublish(userId, authorStatus = null) {
     throw new Error(`Validation Error: ${taleValidated.error}`);
   }
 
-  await safeAsync(
-    setDoc(taleRef, {
-      ...taleValidated.data,
-      submittedAt: serverTimestamp(),
-      // Auto-approved in the create payload — see the Step 3 comment.
-      reviewedAt: serverTimestamp(),
-      reviewedBy: 'auto-approve',
-      rejectionReason: null,
-      moderationNotes: null,
+  /* −─ One atomic batch: tale, chapters and version snapshot all commit
+   * together or none of them do. A partial publish used to be silent
+   * because each write was wrapped in safeAsync. ── */
+  const batch = writeBatch(db);
+  batch.set(taleRef, {
+    ...taleValidated.data,
+    submittedAt: serverTimestamp(),
+    // Auto-approved in the create payload — see the Step 3 comment.
+    reviewedAt: serverTimestamp(),
+    reviewedBy: 'auto-approve',
+    rejectionReason: null,
+    moderationNotes: null,
+    publishedAt: serverTimestamp(),
+    lastChapterAddedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    createdAt: serverTimestamp(),
+  });
+
+  state.chapters.forEach((chapter, index) => {
+    const chapterWordCount = countWords(chapter.content);
+    const chapterReadMins = estimateReadMins(chapterWordCount);
+    const chapterPayload = _validateChapterForPublish(chapter, index);
+    batch.set(refs.chapter(id, index), {
+      ...chapterPayload,
+      estimatedReadMins: chapterReadMins,
+      // Public chapter rules require BOTH on create:
+      //   isValidTimestamp('createdAt') and isValidInt('estimatedReadMins').
+      createdAt: serverTimestamp(),
       publishedAt: serverTimestamp(),
-      lastChapterAddedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      createdAt: serverTimestamp(),
-    }),
-    { logContext: 'pages.contribution.publish.writeTaleDoc' }
-  );
+    });
+  });
 
-  /* ── Step 4: Write chapters subcollection ───────────────── */
-  await safeAsync(
-    Promise.all(
-      state.chapters.map(async (chapter, index) => {
-        const chapterWordCount = countWords(chapter.content);
-        const chapterReadMins = estimateReadMins(chapterWordCount);
-
-        const chapterPayload = {
-          chapterNum: index + 1,
-          title: chapter.title?.trim() || `Fragment ${index + 1}`,
-          content: chapter.content || '',
-          wordCount: chapterWordCount,
-          // Public chapter rules require an INTEGER index on both create and
-          // update (firestore.rules isValidInt('index', 0, 1000)).
-          index,
-        };
-
-        const chapterValidated = validateData(DraftChapterSchema, chapterPayload);
-        if (!chapterValidated.success) {
-          throw new Error(`Chapter ${index + 1} Validation Error: ${chapterValidated.error}`);
-        }
-
-        await setDoc(refs.chapter(id, index), {
-          ...chapterValidated.data,
-          estimatedReadMins: chapterReadMins,
-          // Public chapter rules require BOTH on create:
-          //   isValidTimestamp('createdAt') and isValidInt('estimatedReadMins').
-          createdAt: serverTimestamp(),
-          publishedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      })
-    ),
-    { logContext: 'pages.contribution.publish.writeChapters' }
-  );
-
-  /* ── Step 5: Record immutable publish version snapshot ──────── */
   const versionId = `v_${Date.now()}`;
-  await safeAsync(
-    setDoc(refs.taleVersion(id, versionId), {
-      versionId,
-      taleId: id,
-      title: state.title,
-      chapterCount: state.chapters.length,
-      wordCount,
-      estimatedReadMins,
-      createdAt: serverTimestamp(),
-    }),
-    { logContext: 'pages.contribution.publish.recordVersion' }
-  );
+  batch.set(refs.taleVersion(id, versionId), {
+    versionId,
+    taleId: id,
+    title: state.title,
+    chapterCount: state.chapters.length,
+    wordCount,
+    estimatedReadMins,
+    createdAt: serverTimestamp(),
+  });
 
-  /* ── Step 7: Update draft with published reference ──────── */
+  await batch.commit();
+
+  /* ── Step 7: Update draft with published reference (best effort) ── */
   if (state.draftId !== 'new') {
     await safeAsync(
       updateDoc(refs.draft(userId, state.draftId), {
@@ -500,6 +457,29 @@ async function _doPublish(userId, authorStatus = null) {
   }
 
   return id;
+}
+
+/**
+ * Validates one chapter against the published-chapter contract and returns
+ * the schema-shaped payload. Throws instead of returning silently so a bad
+ * chapter aborts the whole batch.
+ */
+function _validateChapterForPublish(chapter, index) {
+  const chapterPayload = {
+    chapterNum: index + 1,
+    title: chapter.title?.trim() || `Fragment ${index + 1}`,
+    content: chapter.content || '',
+    wordCount: countWords(chapter.content),
+    // Public chapter rules require an INTEGER index on both create and
+    // update (firestore.rules isValidInt('index', 0, 1000)). Omitting it
+    // made every published-chapter write a silent permission-denied.
+    index,
+  };
+  const chapterValidated = validateData(DraftChapterSchema, chapterPayload);
+  if (!chapterValidated.success) {
+    throw new Error(`Chapter ${index + 1} Validation Error: ${chapterValidated.error}`);
+  }
+  return chapterValidated.data;
 }
 
 /* ─────────────────────────────────────────────

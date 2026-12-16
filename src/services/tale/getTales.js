@@ -18,6 +18,16 @@ import { cacheService } from '../cache.service.js';
 
 const log = createLogger('GetTalesService');
 
+// Cursor memory per page size ({ total, cursors: page -> lastDoc }). Lets
+// sequential Next/Prev browsing fetch only the page it shows instead of
+// re-reading every earlier page to reconstruct a startAfter cursor.
+const _pageCursorsBySize = new Map();
+
+/** Clears cached page cursors (exported for tests). */
+export function clearTalePageCursorCache() {
+  _pageCursorsBySize.clear();
+}
+
 /**
  * Retrieves published tales from Firestore.
  * Defaults to status='published' so draft/pending content is never leaked.
@@ -150,9 +160,13 @@ export async function getTalesPageNumbered({
         limit(perPage)
       );
 
-      // If not first page, use startAfter with cursor from previous page
-      if (page > 1) {
-        // Get cursor from previous page
+      const cursorCache = _pageCursorsBySize.get(perPage);
+      const reusable = page > 1 && cursorCache?.total === total;
+      let cursor = reusable ? cursorCache.cursors.get(page - 1) : null;
+
+      // If not first page and no cached cursor for it, locate it once and
+      // remember it for the next sequential page request.
+      if (page > 1 && !cursor) {
         const prevQ = query(
           refs.tales(),
           where('status', '==', 'published'),
@@ -164,16 +178,28 @@ export async function getTalesPageNumbered({
           logContext: 'services.tale.getTalesPageNumbered.cursor',
         });
         const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
-
         if (lastDoc) {
-          q = query(
-            refs.tales(),
-            where('status', '==', 'published'),
-            orderBy('publishedAt', 'desc'),
-            startAfter(lastDoc),
-            limit(perPage)
-          );
+          cursor = lastDoc;
+          const entry = reusable ? cursorCache : { total, cursors: new Map() };
+          _pageCursorsBySize.set(perPage, entry);
+          entry.cursors.set(page - 1, lastDoc);
         }
+      }
+
+      if (page === 1) {
+        // Fresh listing: drop cursors from the previous total/order so
+        // sequential browsing only ever pays for its own page.
+        _pageCursorsBySize.set(perPage, { total, cursors: new Map() });
+      }
+
+      if (cursor) {
+        q = query(
+          refs.tales(),
+          where('status', '==', 'published'),
+          orderBy('publishedAt', 'desc'),
+          startAfter(cursor),
+          limit(perPage)
+        );
       }
 
       const snap = await safeAsync(getDocs(q), {
@@ -181,6 +207,12 @@ export async function getTalesPageNumbered({
         logContext: 'services.tale.getTalesPageNumbered.data',
       });
       const tales = snap.docs.map((d) => createTale(d.id, d.data()));
+
+      const lastDoc = snap.docs[snap.docs.length - 1];
+      if (lastDoc) {
+        const entry = _pageCursorsBySize.get(perPage);
+        if (entry && entry.total === total) entry.cursors.set(page, lastDoc);
+      }
 
       return {
         tales,

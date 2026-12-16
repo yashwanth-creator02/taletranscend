@@ -6,7 +6,7 @@ import { getDocs, getDoc, serverTimestamp, writeBatch, db, refs } from '@fb/inde
 import { readStorage } from './reader/localProgress.service.js';
 import { createTale, createDraft } from '@state/index.js';
 import { getTalesByAuthor } from './tale/getTales.js';
-import { safeAsync, createLogger } from '@/utils';
+import { safeAsync, createLogger, syncBookmarksOffline } from '@/utils';
 import { cacheService } from './cache.service.js';
 import { clearAuthMemory } from './auth-memory.storage.js';
 
@@ -207,6 +207,17 @@ export async function computeAndSyncStats(userId) {
   return totalWords;
 }
 
+async function _deleteDocsByRef(collectionRef) {
+  const snap = await getDocs(collectionRef);
+  const docs = snap.docs;
+  for (let i = 0; i < docs.length; i += 450) {
+    const batch = writeBatch(db);
+    docs.slice(i, i + 450).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return docs;
+}
+
 /**
  * Deletes a user's account and personal private records while strictly PRESERVING
  * all contributed tales and lore in the eternal library archive.
@@ -239,28 +250,75 @@ export async function deleteUserAccount(userId) {
     userId,
   });
 
-  // 1. Delete user profile document
-  await safeAsync(deleteDoc(refs.user(userId)), {
-    logContext: 'services.profile.deleteUserAccount.userDoc',
-  });
+  // 1. Delete every private subcollection the account owns, children before
+  // their parents so no orphaned sub-doc outlives the doc that owns it.
+  // Failures propagate: deleting the Auth identity while privacy data remains
+  // would strand that data under an unreachable uid.
+  const draftsSnap = await getDocs(refs.drafts(userId));
+  for (const d of draftsSnap.docs) {
+    await _deleteDocsByRef(refs.draftChapters(userId, d.id));
+  }
+  await _deleteDocsByRef(refs.drafts(userId));
 
-  // Delete preferences
-  await safeAsync(deleteDoc(refs.readerPrefs(userId)), {
-    logContext: 'services.profile.deleteUserAccount.readerPrefs',
-  });
+  const progressSnap = await getDocs(refs.progressList(userId));
+  for (const p of progressSnap.docs) {
+    await _deleteDocsByRef(refs.progressChapters(userId, p.id));
+  }
+  await _deleteDocsByRef(refs.progressList(userId));
 
-  // 2. Clear caches & local storage
+  const listsSnap = await getDocs(refs.lists(userId));
+  for (const l of listsSnap.docs) {
+    await _deleteDocsByRef(refs.listTales(userId, l.id));
+  }
+  await _deleteDocsByRef(refs.lists(userId));
+
+  await _deleteDocsByRef(refs.bookmarks(userId));
+  await _deleteDocsByRef(refs.readingHistory(userId));
+  await _deleteDocsByRef(refs.notifications(userId));
+  await _deleteDocsByRef(refs.achievements(userId));
+
+  // Social edges live on both sides. Best-effort on the OTHER user's side:
+  // if the reciprocal delete is denied, our own side still goes.
+  const followingSnap = await getDocs(refs.following(userId));
+  for (const f of followingSnap.docs) {
+    await safeAsync(deleteDoc(refs.follower(f.id, userId)), {
+      logContext: 'services.profile.deleteUserAccount.unfollowTarget',
+    });
+  }
+  await _deleteDocsByRef(refs.following(userId));
+
+  const followersSnap = await getDocs(refs.followers(userId));
+  for (const f of followersSnap.docs) {
+    await safeAsync(deleteDoc(refs.follow(f.id, userId)), {
+      logContext: 'services.profile.deleteUserAccount.removeFollowerEdge',
+    });
+  }
+  await _deleteDocsByRef(refs.followers(userId));
+
+  // 2. Delete user preferences and profile document
+  await deleteDoc(refs.readerPrefs(userId));
+  await deleteDoc(refs.user(userId));
+
+  // 3. Clear caches & local storage
   cacheService.invalidateProfile(userId);
   clearAuthMemory();
   try {
     localStorage.removeItem('taletranscend_auth');
     localStorage.removeItem('taletranscend_settings');
     localStorage.removeItem(`tale_progress_${userId}`);
+    const progressStore = readStorage();
+    if (progressStore && userId in progressStore) {
+      delete progressStore[userId];
+      localStorage.setItem('taletranscend:reader-progress', JSON.stringify(progressStore));
+    }
   } catch (err) {
     log.warn('Could not clear local storage during deletion:', err);
   }
+  await syncBookmarksOffline(userId, []).catch((err) =>
+    log.warn('Could not clear offline bookmarks during deletion:', err)
+  );
 
-  // 3. Delete auth account in Firebase Auth
+  // 4. Delete auth account in Firebase Auth
   await deleteCurrentUser();
 
   log.info('User account deleted successfully. Contributed chronicles preserved.', {

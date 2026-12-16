@@ -3,7 +3,7 @@
 // Chapter progress is stored in a subcollection for efficient per-chapter reads.
 // All written objects conform to the ChapterProgress schema from progress.schema.js.
 
-import { getDoc, setDoc, serverTimestamp, getDocs, refs } from '@fb/index.js';
+import { db, setDoc, getDoc, serverTimestamp, getDocs, runTransaction, refs } from '@fb/index.js';
 import { createChapterProgress, createTaleProgress } from '@state/index.js';
 import { PROGRESS_SYNC_DELAY_MS } from '@config/app.config.js';
 import { safeCall, createLogger } from '@/utils';
@@ -26,6 +26,8 @@ log.debug('Module initialized');
  * @param {number} params.scrollPercent
  * @param {number} [params.lastCharacterOffset]
  * @param {number} [params.totalReadTimeMs]
+ * @param {boolean} [params.allowBackward=false] - Explicit resets (mark unread)
+ *   pass true; ordinary scroll syncs never move progress backward.
  */
 export async function syncChapterProgressToCloud({
   userId,
@@ -34,6 +36,7 @@ export async function syncChapterProgressToCloud({
   scrollPercent,
   lastCharacterOffset = 0,
   totalReadTimeMs,
+  allowBackward = false,
 }) {
   if (!userId || !taleId || typeof chapterIndex !== 'number') return;
   if (!navigator.onLine) {
@@ -51,15 +54,26 @@ export async function syncChapterProgressToCloud({
 
   return safeCall(
     Promise.all([
-      setDoc(
-        refs.progressChapter(userId, taleId, chapterIndex),
-        {
-          scrollPercent,
-          lastCharacterOffset,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      ),
+      // Monotonic: a stale tab reporting an older scroll position must not
+      // roll back progress another device already advanced.
+      runTransaction(db, async (tx) => {
+        const chapterRef = refs.progressChapter(userId, taleId, chapterIndex);
+        const snap = await tx.get(chapterRef);
+        const previous = snap.exists() ? (snap.data().scrollPercent ?? 0) : null;
+        if (!allowBackward && previous !== null && scrollPercent < previous) {
+          log.debug('Skipping older progress', { taleId, chapterIndex, previous, scrollPercent });
+          return;
+        }
+        tx.set(
+          chapterRef,
+          {
+            scrollPercent,
+            lastCharacterOffset,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }),
       setDoc(refs.progress(userId, taleId), taleUpdate, { merge: true }),
     ]),
     undefined,
@@ -167,6 +181,7 @@ export async function syncMarkChapterUnread({ userId, taleId, chapterIndex }) {
     taleId,
     chapterIndex,
     scrollPercent: 0,
+    allowBackward: true,
   });
 }
 
@@ -214,6 +229,7 @@ export async function syncMarkAllChaptersUnread({ userId, taleId, chapterCount }
         taleId,
         chapterIndex: i,
         scrollPercent: 0,
+        allowBackward: true,
       })
     );
   }

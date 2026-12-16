@@ -5,16 +5,7 @@
 // in the same gesture as the reaction write. onReactionWrite is an intentional
 // no-op — see docs/decisions/0006-reaction-count-ownership.md.
 
-import {
-  auth,
-  getDoc,
-  setDoc,
-  deleteDoc,
-  updateDoc,
-  increment,
-  serverTimestamp,
-  refs,
-} from '@fb/index.js';
+import { auth, db, getDoc, serverTimestamp, runTransaction, refs } from '@fb/index.js';
 import { safeCall, guardOffline, createLogger, checkRateLimit } from '@/utils';
 
 const log = createLogger('ResonanceService');
@@ -46,16 +37,25 @@ export async function toggleResonance(taleId) {
       const reactionRef = refs.taleReaction(taleId, user.uid);
       const taleRef = refs.tale(taleId);
 
-      const reactionSnap = await getDoc(reactionRef);
-      const wasActive = reactionSnap.exists();
+      // One transaction: the reaction doc and the tale's reactionCount move
+      // together, so a failure can never leave them out of sync, and concurrent
+      // toggles cannot lose each other's increments.
+      const result = await runTransaction(db, async (tx) => {
+        const reactionSnap = await tx.get(reactionRef);
+        const taleSnap = await tx.get(taleRef);
+        if (!taleSnap.exists()) throw new Error('Tale not found');
 
-      if (wasActive) {
-        // Remove reaction
-        await deleteDoc(reactionRef);
-        await updateDoc(taleRef, { reactionCount: increment(-1) });
-      } else {
-        // Add reaction
-        await setDoc(reactionRef, {
+        const current = taleSnap.data()?.reactionCount ?? 0;
+        const wasActive = reactionSnap.exists();
+
+        if (wasActive) {
+          const next = Math.max(0, current - 1);
+          tx.delete(reactionRef);
+          tx.update(taleRef, { reactionCount: next });
+          return { active: false, count: next };
+        }
+
+        tx.set(reactionRef, {
           userId: user.uid,
           taleId,
           type: 'like',
@@ -63,15 +63,11 @@ export async function toggleResonance(taleId) {
           reactedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        await updateDoc(taleRef, { reactionCount: increment(1) });
-      }
+        tx.update(taleRef, { reactionCount: current + 1 });
+        return { active: true, count: current + 1 };
+      });
 
-      // Return the fresh count from the tale document
-      const updatedSnap = await getDoc(taleRef);
-      return {
-        active: !wasActive,
-        count: updatedSnap.data()?.reactionCount ?? 0,
-      };
+      return result;
     })(),
     { status: 'error' },
     'Failed to update resonance.'

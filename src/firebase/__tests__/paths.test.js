@@ -81,11 +81,11 @@ describe('Firebase Paths', () => {
 
   describe('Public Meta & Tags', () => {
     it('featured() returns correct path', () => {
-      expect(PATHS.featured()).toBe(`${APP_ROOT}/public/meta/featured`);
+      expect(PATHS.featured()).toBe(`${APP_ROOT}/public/meta/featured/main`);
     });
 
     it('globalStats() returns correct path', () => {
-      expect(PATHS.globalStats()).toBe(`${APP_ROOT}/public/meta/stats`);
+      expect(PATHS.globalStats()).toBe(`${APP_ROOT}/public/meta/stats/global`);
     });
 
     it('tags() returns correct path', () => {

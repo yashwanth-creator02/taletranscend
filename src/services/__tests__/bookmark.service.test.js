@@ -118,7 +118,7 @@ describe('bookmark.service', () => {
 
       await removeFromBookmarks({ userId: 'user-123', taleId: 'tale-456' });
 
-      expect(removeBookmarkOffline).toHaveBeenCalledWith('tale-456');
+      expect(removeBookmarkOffline).toHaveBeenCalledWith('user-123', 'tale-456');
       expect(deleteDoc).toHaveBeenCalled();
     });
 

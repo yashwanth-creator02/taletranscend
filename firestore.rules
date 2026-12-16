@@ -382,7 +382,9 @@ service cloud.firestore {
         match /following/{targetUid} {
           allow read: if isOwner(userId) || isAdmin();
           allow create: if isOwner(userId) && isValidTimestamp('followedAt');
-          allow delete: if isOwner(userId) || isAdmin();
+          // The target may also remove the edge: account deletion has to clear
+          // every follower's `following` entry pointing at the deleted user.
+          allow delete: if isOwner(userId) || isOwner(targetUid) || isAdmin();
         }
 
         // FOLLOWERS  —  users/{userId}/followers/{followerUid}
@@ -428,7 +430,9 @@ service cloud.firestore {
 
         match /achievements/{achievementId} {
           allow read: if isOwner(userId) || isAdmin();
-          allow write: if isAdmin();
+          allow create, update: if isAdmin();
+          // The owner may delete achievements so account deletion can clear them.
+          allow delete: if isOwner(userId) || isAdmin();
         }
       }
 
@@ -516,14 +520,25 @@ service cloud.firestore {
             && isValidTimestamp('updatedAt')
             && request.resource.data.size() <= 40
           ) || (
-            // Any signed-in user may add or remove ONE resonance. resonance.service.js is the only
-            // writer and always uses increment(+1/-1) (docs/decisions/0006). commentCount and
-            // bookmarkCount have no client writer, so they are no longer world-writable.
+            // Any signed-in user may add or remove ONE resonance, and only in the
+            // same atomic write that creates or deletes their own reaction doc:
+            // the existsAfter()/exists() pair binds the ±1 to a real reaction so
+            // reactionCount cannot be forged or drift from the subcollection.
             isAuthenticated()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactionCount'])
             && isValidInt('reactionCount', 0, 1000000000)
-            && request.resource.data.reactionCount >= resource.data.get('reactionCount', 0) - 1
-            && request.resource.data.reactionCount <= resource.data.get('reactionCount', 0) + 1
+            && (
+              (
+                request.resource.data.reactionCount == resource.data.get('reactionCount', 0) + 1
+                && !exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/reactions/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/reactions/$(request.auth.uid))
+              )
+              || (
+                request.resource.data.reactionCount == resource.data.get('reactionCount', 1) - 1
+                && exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/reactions/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/reactions/$(request.auth.uid))
+              )
+            )
           );
 
         // Delete: admin only (authors must submit an archive deletion request)
@@ -542,8 +557,10 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
             );
 
+          // getAfter so an atomic batch that creates the tale and its chapters
+          // together still sees the new tale's authorId (get() reads committed state).
           allow create: if isAuthenticated()
-            && get(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
             && isValidString('title', 0, 200)
             && isValidString('content', 0, 500000)  // ~500KB max per chapter
             && isValidInt('index', 0, 1000)
@@ -648,6 +665,18 @@ service cloud.firestore {
               isAuthenticated()
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
               && isValidInt('likeCount', 0, 1000000)
+              && (
+                (
+                  request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+                  && !exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/likes/$(request.auth.uid))
+                  && existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/likes/$(request.auth.uid))
+                )
+                || (
+                  request.resource.data.likeCount == resource.data.get('likeCount', 1) - 1
+                  && exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/likes/$(request.auth.uid))
+                  && !existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/likes/$(request.auth.uid))
+                )
+              )
             );
 
           // Delete: author or admin
@@ -671,6 +700,8 @@ service cloud.firestore {
               && isValidString('authorName', 1, 100)
               && isValidString('parentId', 1, 100)
               && request.resource.data.parentId == commentId
+              // Replies cannot be created pre-liked; likes go through /likes/{uid}.
+              && request.resource.data.get('likeCount', 0) == 0
               && isValidTimestamp('createdAt')
               && isValidTimestamp('updatedAt');
 
@@ -680,7 +711,9 @@ service cloud.firestore {
                 && (
                   // Author editing reply text
                   (
-                    isValidString('text', 1, 5000)
+                    request.resource.data.diff(resource.data).affectedKeys()
+                      .hasOnly(['text', 'isEdited', 'editedAt', 'updatedAt'])
+                    && isValidString('text', 1, 5000)
                     && request.resource.data.text.trim().size() > 0
                     && isValidBool('isEdited')
                     && request.resource.data.isEdited == true
@@ -689,18 +722,45 @@ service cloud.firestore {
                   ) ||
                   // Author soft-deleting reply
                   (
-                    isValidString('text', 0, 5000)
+                    request.resource.data.diff(resource.data).affectedKeys()
+                      .hasOnly(['text', 'isDeleted', 'deletedAt', 'updatedAt'])
+                    && isValidString('text', 0, 5000)
                     && isValidBool('isDeleted')
                     && request.resource.data.isDeleted == true
                     && isValidTimestamp('updatedAt')
                     && isValidTimestamp('deletedAt')
                   )
                 )
-              ) || isAdmin();
+              ) || isAdmin() || (
+                // Any signed-in user may like/unlike ONE reply, bound to the
+                // same batch that creates/deletes their /replies/{id}/likes/{uid}.
+                isAuthenticated()
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+                && isValidInt('likeCount', 0, 1000000)
+                && (
+                  (
+                    request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+                    && !exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/replies/$(replyId)/likes/$(request.auth.uid))
+                    && existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/replies/$(replyId)/likes/$(request.auth.uid))
+                  )
+                  || (
+                    request.resource.data.likeCount == resource.data.get('likeCount', 1) - 1
+                    && exists(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/replies/$(replyId)/likes/$(request.auth.uid))
+                    && !existsAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)/comments/$(commentId)/replies/$(replyId)/likes/$(request.auth.uid))
+                  )
+                )
+              );
 
             allow delete: if (
               isAuthenticated() && resource.data.authorId == request.auth.uid
             ) || isAdmin();
+
+            // REPLY LIKES — .../comments/{commentId}/replies/{replyId}/likes/{uid}
+            match /likes/{uid} {
+              allow read: if true;
+              allow create: if isOwner(uid);
+              allow delete: if isOwner(uid) || isAdmin();
+            }
           }
 
           // COMMENT LIKES  —  .../comments/{commentId}/likes/{uid}
@@ -730,7 +790,7 @@ service cloud.firestore {
             && isValidString('type', 1, 50)
             && request.resource.data.type in ['like', 'love', 'insightful', 'mythic'];
 
-          allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+          allow delete: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -746,7 +806,7 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
             );
           allow create: if isAuthenticated()
-            && get(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/v1/taletranscend/projects/v1/public/data/tales/$(taleId)).data.authorId == request.auth.uid
             && isValidTimestamp('createdAt');
           allow update, delete: if isAdmin();
         }
@@ -759,18 +819,8 @@ service cloud.firestore {
       }
 
       // ═════════════════════════════════════════════════════════════
-      //  PUBLIC META  —  public/meta/featured, public/meta/stats
-      //
-      //  KNOWN SEPARATE BUG (not a rules issue, flagging for awareness):
-      //  paths.js defines these as `${APP_ROOT}/public/meta/featured` /
-      //  `.../stats`, which is an ODD number of path segments (a collection
-      //  reference), but refs.js calls them with doc(db, ...), which
-      //  requires an EVEN number of segments. That mismatch means
-      //  refs.featured()/refs.globalStats() likely throw a real runtime
-      //  error ("Invalid document reference") today, independent of
-      //  anything in this rules file. The rule below matches the path
-      //  AS-DECLARED (a collection with child documents), since rewriting
-      //  the app's data model itself is outside this phase's scope.
+      //  PUBLIC META  —  public/meta/featured/{docId}, public/meta/stats/{docId}
+      //  (paths.js appends a final doc id so refs.js can build a doc() ref)
       // ═════════════════════════════════════════════════════════════
 
       match /public/meta/featured/{docId} {
@@ -852,8 +902,14 @@ service cloud.firestore {
           && isValidString('taleId', 1, 100)
           && isValidString('message', 1, 5000)
           && isValidTimestamp('createdAt');
+        // Authors may only fold identity/target fields into a reply; the
+        // original message and its sender stay immutable for the sender's record.
         allow update: if isAdmin()
-          || (isAuthenticated() && resource.data.authorId == request.auth.uid);
+          || (isAuthenticated()
+            && resource.data.authorId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'isReported', 'isBlocked', 'replyText', 'replyAuthorName', 'repliedAt'
+            ]));
         allow delete: if isAdmin();
       }
 
