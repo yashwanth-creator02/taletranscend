@@ -157,7 +157,30 @@ export function initPageReveal(): void {
     initRouter();
     initGlobalPaletteShortcut();
     initScrollToTop();
+    focusAfterCrossDocumentEntry();
   }
+}
+
+/**
+ * Moves focus to the page's main landmark when the document arrived through a
+ * cross-document View Transition.
+ *
+ * A transition replaces the document, so keyboard and screen-reader users
+ * otherwise start wherever the browser left them — often nowhere. The new page
+ * slides in, so focus should go with it. Skipped on cold loads (the browser's
+ * own entry behaviour is expected there) and whenever something already has
+ * focus, so it can never steal focus from an autofocused control.
+ */
+export function focusAfterCrossDocumentEntry(): void {
+  if (typeof document === 'undefined' || !('PageSwapEvent' in window)) return;
+
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement) return;
+
+  const main = document.getElementById('main-content');
+  if (!main) return;
+  if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  main.focus({ preventScroll: true });
 }
 
 /**
@@ -272,6 +295,21 @@ export function navigateTo(target: string, delay = 0): void {
     return;
   }
 
+  // Same guard as router.executeFullReload: with cross-document View
+  // Transitions the browser animates the swap, so the manual fade and its
+  // wait would only fight it. delay still applies on this path.
+  const crossDocumentSupported = typeof window !== 'undefined' && 'PageSwapEvent' in window;
+  if (crossDocumentSupported) {
+    if (delay > 0) {
+      window.setTimeout(() => {
+        window.location.href = href;
+      }, delay);
+    } else {
+      window.location.href = href;
+    }
+    return;
+  }
+
   const body = document.body;
   if (body) {
     body.style.transition = `opacity ${TRANSITION_DURATION_MS}ms var(--ease-standard, ease)`;
@@ -285,71 +323,129 @@ export function navigateTo(target: string, delay = 0): void {
 }
 
 /**
+ * Marks the next navigation as semantically "back" even though it is a push
+ * (see safeNavigateBack's fallback and the reader's goBackToTale). The
+ * parser-blocking head stamp in src/utils/nav-direction-inline.js reads and
+ * deletes this flag before first paint, so the destination slides out.
+ */
+export function markNextNavigationBack(): void {
+  try {
+    window.sessionStorage.setItem('tt-nav-dir', 'back');
+  } catch {
+    // Storage unavailable; direction falls back to activation/default fade.
+  }
+}
+
+/**
  * Safely navigates back to the originating in-app page, or falls back to home.
  * Prevents navigating back to the login page when the visitor is identified/authenticated,
  * and handles pasted URLs (no in-app history or cross-origin referrer) by routing to home.
  *
  * @param fallback - Destination when history.back() is unavailable or would lead to login (default: '/index.html').
  */
-export function safeNavigateBack(fallback = '/index.html'): void {
+/** True for any URL that would land on the login page. */
+function isLoginUrl(urlStr: string): boolean {
+  if (!urlStr) return false;
+  try {
+    const p = new URL(urlStr, window.location.origin).pathname.toLowerCase();
+    return (
+      p === '/login' ||
+      p === '/login.html' ||
+      p.endsWith('/login.html') ||
+      p.endsWith('/login') ||
+      p.startsWith('/login')
+    );
+  } catch {
+    return urlStr.includes('login');
+  }
+}
+
+export interface BackNavigationOptions {
+  /**
+   * Require the referrer to point at the destination before traversing.
+   * The reader needs this: its Back must only traverse when the previous entry
+   * really is this tale, or a deep link would land somewhere unrelated.
+   */
+  requireReferrerMatch?: boolean;
+  /** An in-app soft-nav history entry may be traversed without a referrer match. */
+  allowSoftNavHistory?: boolean;
+  /** Push through navigateTo (soft nav and the motion-aware fade) instead of location.assign. */
+  viaNavigateTo?: boolean;
+}
+
+/**
+ * Returns the visitor to `destination`, preferring a real history traversal so
+ * cross-document direction detection sees a `traverse` and slides out.
+ *
+ * This is the one place that decides traversal vs push. `safeNavigateBack`
+ * (default back to home) and the reader's back-to-tale button both come here so
+ * they cannot drift apart.
+ */
+export function navigateBackTo(destination: string, options: BackNavigationOptions = {}): void {
   if (typeof window === 'undefined') return;
 
-  const resolvedFallback = resolveHref(fallback);
-
-  const isLoginUrl = (urlStr: string): boolean => {
-    if (!urlStr) return false;
-    try {
-      const parsed = new URL(urlStr, window.location.origin);
-      const p = parsed.pathname.toLowerCase();
-      return (
-        p === '/login' ||
-        p === '/login.html' ||
-        p.endsWith('/login.html') ||
-        p.endsWith('/login') ||
-        p.startsWith('/login')
-      );
-    } catch {
-      return urlStr.includes('login');
-    }
-  };
-
+  const {
+    requireReferrerMatch = false,
+    allowSoftNavHistory = false,
+    viaNavigateTo = false,
+  } = options;
+  const resolved = resolveHref(destination);
   const hasHistory = Boolean(window.history && window.history.length > 1);
   const referrer = typeof document !== 'undefined' ? document.referrer : '';
 
   if (hasHistory && referrer) {
     try {
       const referrerUrl = new URL(referrer, window.location.origin);
-      const isSameOrigin = referrerUrl.origin === window.location.origin;
-      if (isSameOrigin && !isLoginUrl(referrer)) {
+      const sameOrigin = referrerUrl.origin === window.location.origin;
+      const matchesTarget =
+        !requireReferrerMatch ||
+        referrerUrl.pathname === new URL(resolved, window.location.origin).pathname;
+      if (sameOrigin && matchesTarget && !isLoginUrl(referrer)) {
         window.history.back();
         return;
       }
     } catch {
-      // Malformed referrer fallback
+      // Malformed referrer: fall through to the push below.
     }
   }
 
   const softNavUrl = window.history?.state?.url;
-  if (hasHistory && softNavUrl && !isLoginUrl(softNavUrl)) {
+  if (allowSoftNavHistory && hasHistory && softNavUrl && !isLoginUrl(softNavUrl)) {
     window.history.back();
     return;
   }
 
-  // Safe fallback to home or specified destination instead of login
-  if (typeof window.location.assign === 'function') {
-    window.location.assign(resolvedFallback);
-  } else {
-    window.location.href = resolvedFallback;
+  // This push is semantically "back", so mark it for the head stamp in
+  // nav-direction-inline.js: without the flag the destination would slide in
+  // forward instead of out.
+  markNextNavigationBack();
+  if (viaNavigateTo) {
+    navigateTo(resolved);
+    return;
   }
+  if (typeof window.location.assign === 'function') {
+    window.location.assign(resolved);
+  } else {
+    window.location.href = resolved;
+  }
+}
+
+export function safeNavigateBack(fallback = '/index.html'): void {
+  navigateBackTo(fallback, { allowSoftNavHistory: true });
 }
 
 // Reset body pointer-events and opacity when navigating via browser back/forward buttons (bfcache)
 if (typeof window !== 'undefined') {
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', (event) => {
     if (typeof document !== 'undefined' && document.body) {
       document.body.style.opacity = '';
       document.body.style.pointerEvents = '';
       document.body.classList.add('booted');
+    }
+    // A restored page keeps whatever direction it was loaded with; the head
+    // stamp is read-once per load, so a stale value must not survive a restore.
+    if (event.persisted && typeof document !== 'undefined') {
+      delete document.documentElement.dataset.navDir;
     }
   });
 }

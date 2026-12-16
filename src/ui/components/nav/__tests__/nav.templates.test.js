@@ -1,35 +1,20 @@
 // src/ui/components/nav/__tests__/nav.templates.test.js
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
-  buildPrimaryLink,
   buildBrandMark,
   buildAccountMenu,
   buildAuthenticatedUser,
   buildGuestUser,
-  buildMobileDock,
   buildCommandItem,
   buildCommandPalette,
-  buildNotifications,
-  buildNav,
 } from '../nav.templates.js';
-import { USER_LINKS } from '../nav.config.js';
+import { PRIMARY_LINKS, DOCK_ITEMS, USER_LINKS } from '../nav.config.js';
+
+const shellTemplate = () => readFileSync(join(process.cwd(), 'src/views/shell.html'), 'utf8');
 
 describe('Nav Templates', () => {
-  describe('buildPrimaryLink', () => {
-    it('renders link with active class if matches current', () => {
-      const link = { href: 'library.html', icon: 'book', label: 'Library' };
-      const html = buildPrimaryLink(link, 'library.html');
-      expect(html).toContain('nav-link--active');
-      expect(html).toContain('aria-current="page"');
-    });
-
-    it('renders normal link if no match', () => {
-      const link = { href: 'library.html', icon: 'book', label: 'Library' };
-      const html = buildPrimaryLink(link, 'home.html');
-      expect(html).not.toContain('nav-link--active');
-    });
-  });
-
   describe('buildAuthenticatedUser', () => {
     it('renders the avatar as a direct link to the profile page', () => {
       const user = { uid: 'u123', displayName: 'Hero', email: 'h@tt.com', isAnonymous: false };
@@ -94,6 +79,14 @@ describe('Nav Templates', () => {
       const html = buildAccountMenu(user, 'index.html', []);
       expect(html).toContain('Secure Account');
     });
+
+    it('keeps Settings reachable from the account menu', () => {
+      const user = { uid: 'u123', displayName: 'Hero', isAnonymous: false };
+      const html = buildAccountMenu(user, 'index.html', USER_LINKS);
+      expect(USER_LINKS.some((link) => link.href === 'settings.html')).toBe(true);
+      expect(html).toContain('settings.html');
+      expect(html).toContain('>Settings<');
+    });
   });
 
   describe('buildGuestUser', () => {
@@ -101,43 +94,6 @@ describe('Nav Templates', () => {
       const html = buildGuestUser();
       expect(html).toContain('Sign In');
       expect(html).toContain('login.html');
-    });
-  });
-
-  describe('buildMobileDock', () => {
-    it('renders exactly Home, Library, and Shelf', () => {
-      const doc = new DOMParser().parseFromString(buildMobileDock('library.html'), 'text/html');
-      const items = [...doc.querySelectorAll('.mobile-dock__item')];
-      expect(items).toHaveLength(3);
-      expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
-        'Home',
-        'Library',
-        'Shelf',
-      ]);
-      expect(items.map((item) => item.getAttribute('href'))).toEqual([
-        '/index.html',
-        '/library.html',
-        '/shelf.html',
-      ]);
-    });
-
-    it('marks the current page active and drops retired dock entries', () => {
-      const html = buildMobileDock('library.html');
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const active = [...doc.querySelectorAll('.mobile-dock__item--active')];
-
-      expect(active).toHaveLength(1);
-      expect(active[0].getAttribute('aria-label')).toBe('Library');
-      expect(active[0].getAttribute('aria-current')).toBe('page');
-      expect(html).not.toContain('Write');
-      expect(html).not.toContain('Profile');
-      expect(html).not.toContain('Sign In');
-      expect(html).not.toContain('mobile-dock__item--primary');
-    });
-
-    it('leaves every entry inactive on an unlisted page', () => {
-      const doc = new DOMParser().parseFromString(buildMobileDock('settings.html'), 'text/html');
-      expect(doc.querySelectorAll('.mobile-dock__item--active')).toHaveLength(0);
     });
   });
 
@@ -177,9 +133,53 @@ describe('Nav Templates', () => {
     });
   });
 
-  describe('buildNotifications', () => {
+  // The header and dock markup is static now; these assertions keep the two
+  // copies from drifting apart (nav.config drives nothing else at build time).
+  describe('shell.html template', () => {
+    const html = shellTemplate();
+
+    it('keeps the Settings icon out of the header actions', () => {
+      const header = html.slice(html.indexOf('id="app-nav"'), html.indexOf('</header>'));
+      expect(header).not.toContain('id="nav-settings-btn"');
+      expect(header).not.toContain('data-lucide="settings"');
+      expect(header.indexOf('id="nav-command-button"')).toBeLessThan(
+        header.indexOf('id="nav-user"')
+      );
+    });
+
+    it('renders a link for every primary destination', () => {
+      for (const link of PRIMARY_LINKS) {
+        expect(html).toContain(`href="/${link.href}" class="nav-link"`);
+      }
+    });
+
+    it('renders an item for every dock destination', () => {
+      for (const item of DOCK_ITEMS) {
+        expect(html).toContain(`href="/${item.href}" class="mobile-dock__item"`);
+      }
+    });
+
+    it('keeps the brand mark anchor ahead of the standalone wordmark', () => {
+      expect(html.indexOf('id="nav-brand-anchor"')).toBeGreaterThan(-1);
+      expect(html.indexOf('id="nav-brand-anchor"')).toBeLessThan(
+        html.indexOf('class="nav-logo__wordmark"')
+      );
+      expect(html).toContain('aria-label="TaleTranscend home"');
+    });
+
+    it('renders the custom look-up glyph on both quick-tools triggers', () => {
+      const header = html.slice(html.indexOf('id="app-nav"'), html.indexOf('</header>'));
+      expect(header.match(/data-lucide="look-up"/g) ?? []).toHaveLength(2);
+    });
+
+    it('keeps the notifications trigger out of the header', () => {
+      const header = html.slice(html.indexOf('id="app-nav"'), html.indexOf('</header>'));
+      expect(header).not.toContain('id="nav-notifications-container"');
+      expect(header).not.toContain('id="nav-notifications-btn"');
+      expect(html).toContain('id="nav-notifications-btn"');
+    });
+
     it('renders a hidden floating trigger with its drawer wired up', () => {
-      const html = buildNotifications();
       expect(html).toContain('id="nav-notifications-container"');
       expect(html).toContain('nav-notifications-float is-hidden');
       expect(html).toContain('id="nav-notifications-btn"');
@@ -190,56 +190,12 @@ describe('Nav Templates', () => {
       expect(html).toContain('id="nav-notifications-list"');
       expect(html).toContain('id="nav-notifications-mark-read"');
     });
-  });
 
-  describe('buildNav', () => {
-    it('keeps the Settings icon out of the header actions', () => {
-      const { headerHtml } = buildNav();
-      expect(headerHtml).not.toContain('id="nav-settings-btn"');
-      expect(headerHtml).not.toContain('data-lucide="settings"');
-
-      const searchIndex = headerHtml.indexOf('id="nav-command-button"');
-      const userIndex = headerHtml.indexOf('id="nav-user"');
-      expect(searchIndex).toBeGreaterThan(-1);
-      expect(userIndex).toBeGreaterThan(searchIndex);
-    });
-
-    it('keeps Settings reachable from the account menu', () => {
-      const user = { uid: 'u123', displayName: 'Hero', isAnonymous: false };
-      const html = buildAccountMenu(user, 'index.html', USER_LINKS);
-      expect(USER_LINKS.some((link) => link.href === 'settings.html')).toBe(true);
-      expect(html).toContain('settings.html');
-      expect(html).toContain('>Settings<');
-    });
-
-    it('returns headerHtml, dockHtml, and paletteHtml with command palette unnested from header', () => {
-      const { headerHtml, dockHtml, paletteHtml } = buildNav();
-      expect(headerHtml).not.toContain('id="nav-command-palette"');
-      expect(paletteHtml).toContain('id="nav-command-palette"');
-      expect(dockHtml).toContain('id="mobile-dock-container"');
-    });
-
-    it('renders the brand mark anchor with a standalone wordmark home link', () => {
-      const { headerHtml } = buildNav();
-      const anchorIndex = headerHtml.indexOf('id="nav-brand-anchor"');
-      const wordmarkIndex = headerHtml.indexOf('class="nav-logo__wordmark"');
-      expect(anchorIndex).toBeGreaterThan(-1);
-      expect(wordmarkIndex).toBeGreaterThan(anchorIndex);
-      expect(headerHtml).toContain('aria-label="TaleTranscend home"');
-    });
-
-    it('renders the custom look-up glyph on both quick-tools triggers', () => {
-      const { headerHtml } = buildNav();
-      const matches = headerHtml.match(/data-lucide="look-up"/g) ?? [];
-      expect(matches).toHaveLength(2);
-    });
-
-    it('keeps the notifications trigger out of the header and exposes it as alertsHtml', () => {
-      const { headerHtml, alertsHtml } = buildNav();
-      expect(headerHtml).not.toContain('id="nav-notifications-container"');
-      expect(headerHtml).not.toContain('id="nav-notifications-btn"');
-      expect(alertsHtml).toContain('id="nav-notifications-container"');
-      expect(alertsHtml).toContain('id="nav-notifications-btn"');
+    it('keeps the command palette out of the header', () => {
+      const header = html.slice(html.indexOf('id="app-nav"'), html.indexOf('</header>'));
+      expect(header).not.toContain('id="nav-command-palette"');
+      expect(html).toContain('id="nav-command-palette"');
+      expect(html).toContain('id="app-dock"');
     });
   });
 });

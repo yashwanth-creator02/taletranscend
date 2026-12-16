@@ -10,7 +10,7 @@ vi.mock('@fb/index.js', () => ({
 }));
 
 vi.mock('@ui/components/nav/nav.js', () => ({
-  initNav: vi.fn(),
+  hydrateNav: vi.fn(),
 }));
 
 vi.mock('@/utils', () => ({

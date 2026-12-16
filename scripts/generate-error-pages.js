@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prettier from 'prettier';
+import { ERROR_CODES } from './lib/error-codes.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -316,13 +317,6 @@ function renderPage(page) {
         box-shadow: 0 0 0 2px var(--theme-bg-base), 0 0 0 4px rgba(var(--theme-accent-rgb), 0.9);
       }
     </style>
-    <script>
-      setTimeout(function () {
-        if (document.body && !document.body.classList.contains('booted')) {
-          document.body.classList.add('booted');
-        }
-      }, 1500);
-    </script>
     <noscript>
       <style>
         body:not(.booted) > *:not(#app-boot-curtain) {
@@ -421,6 +415,14 @@ function renderPage(page) {
 
 if (!fs.existsSync(viewsDir)) {
   throw new Error(`Missing views directory: ${viewsDir}`);
+}
+
+// Fail loudly if the copy above and the shared code list ever disagree.
+const copyCodes = PAGES.map((p) => p.code).sort((a, b) => a - b);
+if (JSON.stringify(copyCodes) !== JSON.stringify([...ERROR_CODES].sort((a, b) => a - b))) {
+  throw new Error(
+    `PAGES (${copyCodes.join(', ')}) does not match scripts/lib/error-codes.mjs (${ERROR_CODES.join(', ')})`
+  );
 }
 
 let written = 0;

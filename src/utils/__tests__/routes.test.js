@@ -36,9 +36,11 @@ describe('Route Registry', () => {
   it('correctly classifies app shell versus standalone', () => {
     expect(isAppShellRoute('/')).toBe(true);
     expect(isAppShellRoute('/library.html')).toBe(true);
-    expect(isAppShellRoute('/profile.html')).toBe(true);
     expect(isAppShellRoute('/toc.html')).toBe(true);
 
+    expect(isAppShellRoute('/profile.html')).toBe(false);
+    expect(isAppShellRoute('/settings.html')).toBe(false);
+    expect(isAppShellRoute('/500.html')).toBe(false);
     expect(isAppShellRoute('/shelf.html')).toBe(false);
     expect(isAppShellRoute('/tales/123')).toBe(false);
     expect(isAppShellRoute('/reader.html')).toBe(false);

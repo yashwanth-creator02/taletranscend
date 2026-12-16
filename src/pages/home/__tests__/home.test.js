@@ -4,7 +4,7 @@ import * as utils from '@/utils';
 import { getTales } from '@services/index.js';
 
 vi.mock('@ui/components/nav/nav.js', () => ({
-  initNav: vi.fn(),
+  hydrateNav: vi.fn(),
 }));
 
 vi.mock('@services/index.js', () => ({

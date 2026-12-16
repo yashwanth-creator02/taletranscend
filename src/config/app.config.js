@@ -66,9 +66,11 @@ export const STORAGE_KEYS = {
 };
 
 // ── AI ────────────────────────────────────────────────────────────────
-
-// Gemini AI API Key for mythic suggestions.
-export const AI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
+// There is deliberately NO AI key export here. AI features are bring-your-own-key:
+// the key lives only in the user's browser (see services/ai/apiKey.storage.js and
+// docs/decisions/0003-byok-ai-instead-of-cloud-function-proxy.md). A VITE_* variable
+// is inlined into the public JS bundle, so reintroducing one would ship a shared key
+// to every visitor.
 
 // ── Development Mode ─────────────────────────────────────────────────
 

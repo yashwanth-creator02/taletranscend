@@ -4,7 +4,7 @@
 //
 // Behavior:
 // - Small Change: Swaps only the respective content container (<main id="main-content">)
-//   between compatible app shell routes (Home, Library, Profile, TOC).
+//   between compatible app shell routes (Home, Library, TOC).
 //   Stylesheets and JS modules are preloaded BEFORE the swap so that no unstyled
 //   layout flashes (such as full-screen sidebars) ever occur.
 // - Large Change: Falls back to a clean full browser navigation with smooth fade
@@ -99,7 +99,7 @@ export function updateNavActiveLinks(targetUrl) {
   });
 
   // Mobile dock links
-  document.querySelectorAll('#mobile-dock-container .mobile-dock__item').forEach((item) => {
+  document.querySelectorAll('#app-dock .mobile-dock__item').forEach((item) => {
     const href = item.getAttribute('href') || '';
     const isMatch =
       href.includes(activeFilename) ||
@@ -119,7 +119,11 @@ let _lastRenderedUrl = typeof window !== 'undefined' ? window.location.href : ''
  * @param {string} targetUrl
  */
 function executeFullReload(targetUrl) {
-  if (typeof document !== 'undefined' && document.body) {
+  // Cross-document View Transitions animate the page swap themselves; the
+  // manual opacity fade would fight them (and base.css opts both documents
+  // in). PageSwapEvent exists only where that API can run.
+  const crossDocumentSupported = typeof window !== 'undefined' && 'PageSwapEvent' in window;
+  if (typeof document !== 'undefined' && document.body && !crossDocumentSupported) {
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -351,6 +355,9 @@ export async function softNavigate(targetUrl, { isPopState = false, forceReload 
 
       // 7. Update active nav states
       updateNavActiveLinks(fullTargetUrl);
+
+      // 8. Record the visit so the return trip is soft too
+      cacheService.markPageVisited(fullTargetUrl);
     };
 
     // Use modern View Transitions API if supported and user prefers standard motion
@@ -359,8 +366,20 @@ export async function softNavigate(targetUrl, { isPopState = false, forceReload 
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (document.startViewTransition && !prefersReduced) {
-      const transition = document.startViewTransition(() => doSwap());
-      await transition.finished;
+      // Same-document swaps use the default cross-fade only. data-nav-dir is
+      // stamped at load by the parser-blocking head script for cross-document
+      // moves; without clearing it here, a stale direction would restyle this
+      // swap. The chrome's cross-document names are dropped for the same
+      // reason: this swap keeps its original single-root cross-fade instead of
+      // cross-fading the top bar and dock separately.
+      const root = document.documentElement;
+      delete root.dataset.navDir;
+      root.dataset.softNav = '';
+      try {
+        await document.startViewTransition(() => doSwap()).finished;
+      } finally {
+        delete root.dataset.softNav;
+      }
     } else {
       doSwap();
     }
@@ -390,6 +409,9 @@ export function initRouter() {
   if (typeof window === 'undefined' || _routerInitialized) return;
   _routerInitialized = true;
   _lastRenderedUrl = window.location.href;
+  // Nothing else records a visit, so without this every soft-vs-full decision
+  // reads "first visit" and the session never soft-navigates.
+  cacheService.markPageVisited(window.location.href);
 
   log.info('Initializing router click interception & prefetching');
 

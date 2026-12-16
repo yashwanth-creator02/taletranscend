@@ -34,7 +34,6 @@ import {
   suggestTitle,
   getStoredApiKey,
 } from '@services/index.js';
-import { AI_API_KEY } from '@config/app.config.js';
 import { showToast } from '@ui/components/toast.js';
 import { openGeminiKeyModal, showMissingGeminiKeyToast } from '@ui/components/geminiModal.js';
 
@@ -263,14 +262,6 @@ function bindMetadataEvents() {
 
 /* ── AI Assisted Storytelling ────────────────────────────────────── */
 
-function _getEffectiveApiKey() {
-  return (
-    getStoredApiKey() ||
-    AI_API_KEY ||
-    (typeof window !== 'undefined' ? window.__GEMINI_KEY__ : null)
-  );
-}
-
 function bindPrimerEvents() {
   const toggleBtn = document.getElementById('toggle-primer-btn');
   const primerContent = document.getElementById('primer-content');
@@ -324,7 +315,7 @@ function bindAIEvents() {
       return;
     }
 
-    const key = _getEffectiveApiKey();
+    const key = getStoredApiKey();
     if (!key) {
       showMissingGeminiKeyToast();
       return;
@@ -371,7 +362,7 @@ function bindAIEvents() {
       return;
     }
 
-    const key = _getEffectiveApiKey();
+    const key = getStoredApiKey();
     if (!key) {
       showMissingGeminiKeyToast();
       return;
@@ -412,7 +403,7 @@ function bindAIEvents() {
       return;
     }
 
-    const key = _getEffectiveApiKey();
+    const key = getStoredApiKey();
     if (!key) {
       showMissingGeminiKeyToast();
       return;

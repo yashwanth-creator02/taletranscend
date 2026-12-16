@@ -2,8 +2,24 @@
 // is not dirty on every build, and no date is invented for a URL whose source
 // has not changed.
 
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { generateXml, lastCommitDate } from '../generate-sitemap.js';
+
+// A source archive (zip download, some CI caches) has no history to read.
+const hasGitHistory = (() => {
+  try {
+    return (
+      execFileSync('git', ['log', '-1', '--format=%cs', '--', 'package.json'], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+        .toString()
+        .trim().length > 0
+    );
+  } catch {
+    return false;
+  }
+})();
 
 describe('generate-sitemap', () => {
   it('is deterministic across builds', () => {
@@ -33,7 +49,7 @@ describe('generate-sitemap', () => {
     expect(home).not.toContain('2026-03-04');
   });
 
-  it('reads a real commit date for a tracked file', () => {
+  it.skipIf(!hasGitHistory)('reads a real commit date for a tracked file', () => {
     const date = lastCommitDate('package.json');
     expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Number(date.slice(0, 4))).toBeGreaterThan(2000);

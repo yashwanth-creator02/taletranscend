@@ -22,7 +22,7 @@ a file does before you open it.
 
 ## One folder per domain — no flat exceptions
 
-`src/services/`, `src/shared/components/`, and `functions/src/` (triggers/callable/admin) all
+`src/services/`, `src/ui/components/`, and `functions/src/` (triggers/callable/admin) all
 follow the same rule: every domain/component gets its own folder, even if it's currently just
 one file. A flat file sitting next to folder-based siblings is a strong signal something's
 inconsistent — either the flat file needs its own folder, or (if it's small and clearly related
@@ -41,6 +41,42 @@ with `jsconfig.json` silently left stale each time, only caught later by a repo-
 **Whenever you add, rename, or remove a path alias, grep the whole repo for the old alias
 string afterward** (`grep -rn "@oldname" .`) rather than trusting that you remembered every
 config file.
+
+## Shell pages share one chrome template - never inject it
+
+There are two kinds of page, and the difference is code, not convention.
+
+| Kind           | Pages                                                                                       | Chrome                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Shell**      | `index.html`, `library.html`, `toc.html`                                                    | `#app-nav` top bar on wide screens, `#app-dock` bottom bar below 1024px |
+| **Standalone** | every other view (profile, shelf, tale, reader, settings, login, contribution, error pages) | None. Each carries its own header and `.btn-back-pill` back control.    |
+
+The shell's markup lives in exactly one file, `src/views/shell.html`, between
+`<!-- shell:top:start -->` / `<!-- shell:top:end -->` and
+`<!-- shell:bottom:start -->` / `<!-- shell:bottom:end -->` (body chrome) and
+`<!-- shell-head:start -->` / `<!-- shell-head:end -->` (the boot-curtain gate).
+A Vite `transformIndexHtml` plugin (`scripts/vite-plugin-shell-template.mjs`)
+inlines both segments into the shell pages at dev and build time. Consequences:
+
+- A page view must never contain `#app-nav`, `#app-dock`, the boot curtain, the
+  skip link, the atmosphere, the toast hub or the command palette, and must
+  never call `initNav()`. `initNav()` no longer exists; the shell is in the HTML.
+- Page code calls `hydrateNav()` after theme
+  init (in `home/home.js`, `library/library.js` and `toc/toc.js`). It wires listeners, icons and auth onto the template's markup and is a
+  no-op the second time, which is what makes the toc page's re-init safe.
+- Every shell page has exactly one `<main id="main-content">`. The soft-navigation
+  router (`src/utils/router.js`) swaps that element's `className` and `innerHTML`
+  and nothing else, so any element the page needs across a navigation lives
+  inside it - library's modals included.
+- Soft navigation only happens shell-to-shell, and only after a page has been
+  visited once in the session; the first visit and every standalone page are a
+  full document load.
+- `src/utils/__tests__/shell-contract.test.js` fails if a shell view re-grows
+  chrome or a second `main`, if a shell page calls `initNav`, or if a view in
+  `vite.config.js`'s `PAGES` is missing from the route registry.
+
+Naming: top bar `#app-nav`, bottom bar `#app-dock`. Both are stable hooks for
+CSS, the router and the e2e suites.
 
 ## Escaping discipline: every innerHTML assignment goes through the sanitize layer
 
@@ -112,7 +148,7 @@ Functions entirely (any kind — triggers, callable, HTTP — all require Blaze)
 that means no server-side proxy holding a shared API key. The pattern instead: each user
 supplies their own key, stored client-side only (`localStorage`, via a dedicated `*.storage.js`
 module), with a modal prompting for it on first use. See `src/services/ai/apiKey.storage.js`
-and `src/shared/components/apiKeyModal/`. If a future feature needs a paid third-party API,
+and `src/ui/components/geminiModal.js`. If a future feature needs a paid third-party API,
 default to this pattern rather than reaching for a Cloud Function — it's the one that actually
 fits this project's hosting constraints.
 

@@ -22,6 +22,8 @@ import { fileURLToPath } from 'url';
 import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
+import { shellTemplatePlugin } from './scripts/vite-plugin-shell-template.mjs';
+import { ERROR_CODES } from './scripts/lib/error-codes.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,8 +41,8 @@ function worktreePort() {
 }
 const r = (p) => path.resolve(__dirname, p);
 
-/** The static error pages. Kept in sync with scripts/generate-error-pages.js. */
-const ERROR_PAGES = ['400', '401', '403', '404', '405', '408', '429', '500', '502', '503', '504'];
+/** The static error pages. Single source: scripts/lib/error-codes.mjs. */
+const ERROR_PAGES = ERROR_CODES.map(String);
 const ERROR_PAGE_PATTERN = new RegExp(`^/(?:${ERROR_PAGES.join('|')})/?$`);
 
 /** Every HTML entry point. Adding a page means adding one line here. */
@@ -144,11 +146,12 @@ export default defineConfig({
         // largest chunk in the bundle for every returning visitor.
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
-          if (id.includes('firebase') || id.includes('@firebase')) return 'vendor-firebase';
-          if (id.includes('lucide')) return 'vendor-icons';
-          if (id.includes('zod') || id.includes('dompurify') || id.includes('idb')) {
-            return 'vendor-core';
-          }
+          // Match whole package directories: a bare includes('idb') or includes('zod')
+          // also captures any unrelated package whose path merely contains those letters.
+          const inPackage = (...names) => names.some((n) => id.includes(`/node_modules/${n}/`));
+          if (inPackage('firebase', '@firebase')) return 'vendor-firebase';
+          if (inPackage('lucide')) return 'vendor-icons';
+          if (inPackage('zod', 'dompurify', 'idb')) return 'vendor-core';
           return 'vendor';
         },
       },
@@ -157,6 +160,7 @@ export default defineConfig({
 
   plugins: [
     hierarchicalRoutesPlugin(),
+    shellTemplatePlugin(),
     tailwindcss(),
 
     VitePWA({

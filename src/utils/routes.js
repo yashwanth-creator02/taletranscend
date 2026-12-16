@@ -4,7 +4,7 @@
 // Defines application shells, view mapping, lifecycle loaders, and compatibility.
 //
 // Shells:
-// - 'app': Core browsing pages that share #app-nav and #mobile-dock-container (Home, Library, Profile, TOC).
+// - 'app': Core browsing pages that share #app-nav and #app-dock (Home, Library, TOC).
 //   Eligible for instant, seamless div soft-navigation on repeat visits.
 // - 'standalone': Dedicated immersive layouts with custom headers, floating docks, or full-viewport canvas
 //   (Shelf, Tale Detail, Contribution Studio, Reader, Login, 404).
@@ -71,13 +71,9 @@ export const ROUTES = [
   {
     id: 'profile',
     file: 'profile.html',
-    shell: 'app',
+    shell: 'standalone',
     navActive: 'profile.html',
     match: (path) => path === '/profile.html' || path === '/profile',
-    load: () => import('@pages/profile/profile.js'),
-    init: async (mod) => {
-      await mod.initProfilePage?.();
-    },
   },
   {
     id: 'toc',
@@ -114,11 +110,18 @@ export const ROUTES = [
     match: (path) => path === '/login.html' || path === '/login' || path.startsWith('/login'),
   },
   {
+    id: 'settings',
+    file: 'settings.html',
+    shell: 'standalone',
+    navActive: 'settings.html',
+    match: (path) => path === '/settings.html' || path === '/settings',
+  },
+  {
     id: '404',
     file: '404.html',
     shell: 'standalone',
     navActive: '404.html',
-    match: (path) => path === '/404.html' || path === '/404',
+    match: (path) => /^\/(400|401|403|404|405|408|429|500|502|503|504)(\.html)?\/?$/.test(path),
   },
 ];
 
@@ -147,7 +150,7 @@ export function getRouteByUrl(urlOrPath) {
 }
 
 /**
- * Checks if a route belongs to the shared app shell (home, library, profile, toc).
+ * Checks if a route belongs to the shared app shell (home, library, toc).
  *
  * @param {string} urlOrPath
  * @returns {boolean}

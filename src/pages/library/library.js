@@ -7,7 +7,7 @@ import '@css/components.css';
 import '@css/pages/library.css';
 
 import { initAuth } from '@fb/index.js';
-import { initNav } from '@ui/components/nav/nav.js';
+import { hydrateNav } from '@ui/components/nav/nav.js';
 import { initIcons } from '@ui/icons.js';
 import { initPageReveal, readyReveal, createLogger, navigateTo, routeError } from '@/utils';
 
@@ -27,20 +27,25 @@ import { setupCardInteractions } from './interactions.js';
 import { libraryState } from './state.js';
 import { appState } from '@state/index.js';
 
-initNav();
+hydrateNav();
 initPageReveal();
 log.debug('Module initialized');
 
 let initialLoadPromise = null;
 
 export async function initLibraryPage() {
+  // A soft return swaps the whole main element, so every node below - grid, era
+  // bar, pagination - is fresh DOM: nothing memoised about the first load is
+  // still on screen.
+  const isReentry = Boolean(initialLoadPromise);
+
   setupSidebarToggle();
   setupSearch();
   setupToneFilter();
   setupLengthFilter();
   setupSidebarFilter();
 
-  showGridSkeleton();
+  if (!isReentry) showGridSkeleton();
 
   initIcons();
   setupPagination();
@@ -81,6 +86,15 @@ export async function initLibraryPage() {
         readyReveal();
       }
     })();
+  } else {
+    // Re-render from the tales already in memory instead of returning the
+    // resolved first-load promise and leaving the swapped grid on skeletons.
+    setupEraFilter(libraryState.allTales);
+    libraryState.eraChipsBuilt = true;
+    await applyAllFilters({ showSkeleton: false });
+    updatePaginationUI();
+    readyReveal();
+    initIcons();
   }
 
   return initialLoadPromise;

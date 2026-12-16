@@ -4,7 +4,7 @@ This document provides high-signal instructions for agent sessions to quickly un
 
 ## Project Overview
 
-- **Architecture**: Multi-Page Application (MPA) using Vanilla JavaScript (ES2022 modules), Tailwind CSS, and Vite. No client-side SPA router.
+- **Architecture**: Multi-Page Application (MPA) using Vanilla JavaScript (ES2022 modules), Tailwind CSS, and Vite. No full client-side SPA router; the only soft navigation is between the three shell pages, which share chrome inlined from `src/views/shell.html`.
 - **Backend**: Firebase (Firestore, Anonymous Auth).
 - **State Management**: Uses a global mutable singleton (`appState`) and page-local state objects with direct DOM manipulation.
 - **Image Storage**: Cover images currently use external URLs.
@@ -31,6 +31,13 @@ This document provides high-signal instructions for agent sessions to quickly un
 2. **Firestore Index**: Deploy the required composite index using `firebase deploy --only firestore:indexes`. The index definition is in `firestore.indexes.json`.
 3. **Firestore Rules**: Production-grade security rules are defined in `firestore.rules`. Enforces strict schema validations, author ownership, and admin-only chronicle dissolution under the Chronicle Preservation Policy.
 4. **Firestore Database Path**: All application data resides under `v1/taletranscend/projects/v1/`.
+
+## Branch and Merge Policy
+
+- Every change lands on its own branch, created from the branch it belongs to (its parent branch), never directly on `main`.
+- When the work is verified, merge it into that parent branch with `git merge --no-ff`. The parent is the merge target, always.
+- **Never merge into `main` unless the user says "merge to main" in that conversation.** A branch that is ready does not imply permission to reach `main`; `main` is the user's decision, not the end of the chain.
+- If a branch's parent is unclear, ask instead of guessing — merging into the wrong branch drags unrelated work along with it.
 
 ## Code Structure & Conventions
 

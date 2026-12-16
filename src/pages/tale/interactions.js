@@ -9,6 +9,7 @@ import {
   getRemainingTime,
   applyButtonCooldown,
   escapeHtml,
+  safeNavigateBack,
 } from '@/utils';
 import {
   resolveResumePoint,
@@ -634,6 +635,20 @@ async function _copyToClipboard(text) {
 /**
  * Handles floating action bar visibility on scroll.
  */
+/**
+ * Wires the tale page's back anchor to safeNavigateBack so Back counts as a
+ * traversal (directional slide-out) instead of a plain push. The anchor's
+ * href stays for middle-click and no-JS.
+ */
+export function setupTaleBackButton() {
+  const backBtn = document.getElementById('btn-back-nav');
+  if (!backBtn) return;
+  backBtn.addEventListener('click', (event) => {
+    event.preventDefault();
+    safeNavigateBack('/library.html');
+  });
+}
+
 export function initHeaderScroll() {
   const bar = document.getElementById('tale-action-bar');
   const hero = document.getElementById('hero-section');

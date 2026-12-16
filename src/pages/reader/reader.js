@@ -89,6 +89,11 @@ initAppTheme();
 // Hide body immediately to prevent flash of unstyled content
 initPageReveal();
 
+// Bind back at module scope: #back-btn is static markup, and binding it inside
+// the async init left early clicks dead until auth and content resolved. The
+// traversal-vs-push decision (and the tt-nav-dir flag) lives in goBackToTale.
+document.getElementById('back-btn')?.addEventListener('click', () => goBackToTale());
+
 /* ─────────────────────────────────────────────
    URL Params
    ─────────────────────────────────────────────
@@ -1516,8 +1521,6 @@ initAuth(async (user) => {
 
   document.getElementById('close-panel')?.addEventListener('click', closePanel);
   document.getElementById('tool-panel-backdrop')?.addEventListener('click', closePanel);
-
-  document.getElementById('back-btn')?.addEventListener('click', () => goBackToTale());
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

@@ -8,6 +8,7 @@ import {
   setupShelfButton,
   setupChronicleBatchActions,
   setupReportMissingTale,
+  setupTaleBackButton,
 } from '../interactions.js';
 import * as services from '@services/index.js';
 import * as utils from '@/utils';
@@ -63,6 +64,7 @@ vi.mock('@/utils', () => ({
   applyButtonCooldown: vi.fn(),
   escapeHtml: vi.fn((str) => str),
   setText: vi.fn(),
+  safeNavigateBack: vi.fn(),
 }));
 
 vi.mock('@fb/index.js', () => ({
@@ -497,6 +499,25 @@ describe('TaleInteractions', () => {
       expect(confirmModal.showConfirmModal).toHaveBeenCalled();
       expect(showToast).not.toHaveBeenCalled();
       expect(btn.disabled).toBe(false);
+    });
+  });
+
+  describe('setupTaleBackButton', () => {
+    it('intercepts the click and calls safeNavigateBack with the library fallback', () => {
+      document.body.innerHTML = '<a href="/library.html" id="btn-back-nav">Library</a>';
+      setupTaleBackButton();
+
+      const evt = new MouseEvent('click', { bubbles: true, cancelable: true });
+      const prevented = !document.getElementById('btn-back-nav').dispatchEvent(evt);
+
+      expect(prevented).toBe(true);
+      expect(utils.safeNavigateBack).toHaveBeenCalledWith('/library.html');
+    });
+
+    it('is a no-op when the anchor is absent', () => {
+      document.body.innerHTML = '';
+      expect(() => setupTaleBackButton()).not.toThrow();
+      expect(utils.safeNavigateBack).not.toHaveBeenCalled();
     });
   });
 });

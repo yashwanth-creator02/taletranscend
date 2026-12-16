@@ -9,6 +9,8 @@ vi.mock('@/utils', async (importOriginal) => {
   return {
     ...actual,
     navigateTo: vi.fn(),
+    // Call through, but spy-able: the reader delegates its back decision here.
+    navigateBackTo: vi.fn(actual.navigateBackTo),
   };
 });
 
@@ -73,16 +75,58 @@ describe('ReaderNavigation', () => {
   });
 
   describe('goBackToTale', () => {
-    it('navigates to tale page if taleId exists', () => {
+    it('delegates the back decision to navigateBackTo for the tale', () => {
       readerState.taleId = 'tale-123';
       goBackToTale();
-      expect(utils.navigateTo).toHaveBeenCalledWith('/tales/tale-123');
+      // Only traverse when the previous entry really is this tale.
+      expect(utils.navigateBackTo).toHaveBeenCalledWith('/tales/tale-123', {
+        requireReferrerMatch: true,
+        viaNavigateTo: true,
+      });
     });
 
     it('navigates to library if no taleId', () => {
       readerState.taleId = null;
       goBackToTale();
       expect(utils.navigateTo).toHaveBeenCalledWith('library.html');
+    });
+
+    it('uses history.back() when the referrer is the tale page', () => {
+      readerState.taleId = 'tale-008';
+      delete window.location;
+      window.location = {
+        href: 'http://localhost/tales/tale-008/read/0',
+        origin: 'http://localhost',
+      };
+      Object.defineProperty(document, 'referrer', {
+        value: 'http://localhost/tales/tale-008',
+        configurable: true,
+      });
+      Object.defineProperty(window.history, 'length', { value: 2, configurable: true });
+      const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      sessionStorage.removeItem('tt-nav-dir');
+
+      goBackToTale();
+
+      expect(backSpy).toHaveBeenCalled();
+      expect(utils.navigateTo).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem('tt-nav-dir')).toBeNull();
+      backSpy.mockRestore();
+    });
+
+    it('marks tt-nav-dir and navigates when the referrer is not the tale', () => {
+      readerState.taleId = 'tale-008';
+      Object.defineProperty(document, 'referrer', { value: '', configurable: true });
+      Object.defineProperty(window.history, 'length', { value: 1, configurable: true });
+      sessionStorage.removeItem('tt-nav-dir');
+
+      goBackToTale();
+
+      expect(sessionStorage.getItem('tt-nav-dir')).toBe('back');
+      expect(utils.navigateBackTo).toHaveBeenCalledWith('/tales/tale-008', {
+        requireReferrerMatch: true,
+        viaNavigateTo: true,
+      });
     });
   });
 });

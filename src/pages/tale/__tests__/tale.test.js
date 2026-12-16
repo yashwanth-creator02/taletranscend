@@ -22,6 +22,7 @@ vi.mock('../index.js', () => ({
   setupShelfButton: vi.fn(),
   setupShareButton: vi.fn(),
   setupResonance: vi.fn(),
+  setupTaleBackButton: vi.fn(),
   initHeaderScroll: vi.fn(),
   setupChronicleBatchActions: vi.fn(),
   setupInquire: vi.fn(),

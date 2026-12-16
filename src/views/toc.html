@@ -58,110 +58,15 @@
       })();
     </script>
 
-    <style>
-      /* Critical Anti-FOUC Gate */
-      html {
-        background-color: #030305;
-        color: #e2e8f0;
-      }
-      html[data-app-theme='dark'] {
-        background-color: #0b0d13;
-        color: #f8fafc;
-      }
-      html[data-app-theme='light'] {
-        background-color: #f7f5f0;
-        color: #1e293b;
-      }
-      body {
-        background-color: inherit;
-        color: inherit;
-        font-family:
-          'Inter',
-          system-ui,
-          -apple-system,
-          sans-serif;
-      }
-      body:not(.booted) > *:not(#app-boot-curtain) {
-        opacity: 0 !important;
-        visibility: hidden !important;
-      }
-      #app-boot-curtain {
-        position: fixed;
-        inset: 0;
-        background-color: inherit;
-        z-index: 999999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition:
-          opacity 0.3s cubic-bezier(0, 0, 0.2, 1),
-          visibility 0.3s cubic-bezier(0, 0, 0.2, 1);
-        pointer-events: none;
-      }
-      body.booted #app-boot-curtain {
-        opacity: 0;
-        visibility: hidden;
-      }
-      .boot-crest {
-        width: 44px;
-        height: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 12px;
-        background: rgba(99, 102, 241, 0.08);
-        border: 1px solid rgba(99, 102, 241, 0.2);
-        box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
-        animation: boot-pulse 1.4s ease-in-out infinite;
-      }
-      @keyframes boot-pulse {
-        0%,
-        100% {
-          transform: scale(0.96);
-          opacity: 0.6;
-        }
-        50% {
-          transform: scale(1.04);
-          opacity: 1;
-        }
-      }
-    </style>
-    <script>
-      setTimeout(function () {
-        if (document.body && !document.body.classList.contains('booted')) {
-          document.body.classList.add('booted');
-        }
-      }, 1500);
-    </script>
-    <noscript>
-      <style>
-        body:not(.booted) > *:not(#app-boot-curtain) {
-          opacity: 1 !important;
-          visibility: visible !important;
-        }
-        #app-boot-curtain {
-          display: none !important;
-        }
-      </style>
-    </noscript>
-
     <script type="module" src="../pages/toc/toc.js"></script>
   </head>
 
   <body class="antialiased selection:bg-accent-active page-fade-in min-h-screen">
-    <!-- App Boot Curtain -->
-    <div id="app-boot-curtain" aria-hidden="true">
-      <div class="boot-crest">
-        <img src="/logo.png" alt="" width="26" height="26" class="object-contain" />
-      </div>
-    </div>
-
-    <a class="skip-link" href="#toc-main">Skip to content</a>
-    <div class="atmosphere-base"></div>
-    <div class="particle-field"></div>
+    <!-- Shared chrome is inlined from src/views/shell.html at build time. -->
 
     <main
       id="main-content"
+      tabindex="-1"
       class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 min-w-0 overflow-x-hidden dock-clearance"
     >
       <!-- Breadcrumb -->

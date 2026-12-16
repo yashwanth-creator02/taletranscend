@@ -451,6 +451,27 @@ describe('Login Page', () => {
       expect(safeReturnTarget('/\\evil.example/steal')).toBe('index.html');
     });
 
+    it.each(['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/\u0000/evil.example'])(
+      'rejects control-character smuggling that browsers strip into "//" (%j)',
+      async (payload) => {
+        const safeReturnTarget = await load();
+        expect(safeReturnTarget(payload)).toBe('index.html');
+        // premise: for tab/CR/LF the browser really would leave the site
+        if (!payload.includes('\u0000')) {
+          expect(new URL(payload, 'https://taletranscend.web.app').origin).not.toBe(
+            'https://taletranscend.web.app'
+          );
+        }
+      }
+    );
+
+    it('still accepts an encoded return path', async () => {
+      const safeReturnTarget = await load();
+      expect(safeReturnTarget('/settings.html%23section-accounts')).toBe(
+        '/settings.html%23section-accounts'
+      );
+    });
+
     it('falls back for empty and non-string values', async () => {
       const safeReturnTarget = await load();
       expect(safeReturnTarget(null)).toBe('index.html');

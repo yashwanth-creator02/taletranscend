@@ -5,7 +5,7 @@
 
 /* Ensure global nav and mobile dock never display on the shelf page */
 body.page-shelf #app-nav,
-body.page-shelf #mobile-dock-container {
+body.page-shelf #app-dock {
   display: none !important;
 }
 

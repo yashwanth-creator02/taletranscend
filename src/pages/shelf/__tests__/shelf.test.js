@@ -16,7 +16,7 @@ vi.mock('../index.js', () => ({
   loadRecentTales: vi.fn(),
   computeAndRenderHeroStats: vi.fn(),
   initShelfInteractions: vi.fn(),
-  initNav: vi.fn(),
+  hydrateNav: vi.fn(),
   initIcons: vi.fn(),
 }));
 

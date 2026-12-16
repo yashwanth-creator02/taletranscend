@@ -8,7 +8,7 @@
 
 /* Ensure global nav and mobile floating dock never render on contribution page */
 #app-nav,
-#mobile-dock-container {
+#app-dock {
   display: none !important;
 }
 

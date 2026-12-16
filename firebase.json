@@ -45,6 +45,7 @@
       { "source": "/fragments/**", "destination": "/reader.html" },
       { "source": "/tales/**", "destination": "/tale.html" },
       { "source": "/toc/**", "destination": "/toc.html" },
+      { "source": "/sitemap", "destination": "/toc.html" },
       { "source": "/library/**", "destination": "/library.html" },
       { "source": "/shelf/**", "destination": "/shelf.html" },
       { "source": "/reader/**", "destination": "/reader.html" },
@@ -70,6 +71,10 @@
             "value": "max-age=31536000; includeSubDomains; preload"
           }
         ]
+      },
+      {
+        "source": "/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
         "source": "/assets/**",

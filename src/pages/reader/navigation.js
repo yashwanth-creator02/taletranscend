@@ -3,7 +3,15 @@
 
 import { readerState } from './state.js';
 import { initIcons } from '@ui/icons.js';
-import { navigateTo, escapeHtml as escapeHtml, taleUrl, readerUrl, createLogger } from '@/utils';
+import {
+  navigateTo,
+  navigateBackTo,
+  escapeHtml as escapeHtml,
+  taleUrl,
+  readerUrl,
+  createLogger,
+  markNextNavigationBack,
+} from '@/utils';
 
 const log = createLogger('ReaderNavigation');
 
@@ -73,9 +81,21 @@ export function applyNavigation(nav) {
  * Now uses a relative path that works regardless of deployment root.
  */
 export function goBackToTale() {
-  if (readerState.taleId) {
-    navigateTo(taleUrl(readerState.taleId));
-  } else {
+  const taleId = readerState.taleId;
+
+  if (!taleId) {
+    // Push fallback is semantically "back": flag it so the destination
+    // slides out instead of in.
+    markNextNavigationBack();
     navigateTo('library.html');
+    return;
   }
+
+  // Traverse only when the previous entry really is this tale — a deep link
+  // must not send the reader somewhere unrelated. navigateBackTo owns the
+  // traversal-vs-push decision for both this and safeNavigateBack.
+  navigateBackTo(taleUrl(taleId), {
+    requireReferrerMatch: true,
+    viaNavigateTo: true,
+  });
 }

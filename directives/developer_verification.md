@@ -44,6 +44,7 @@ Or run individual npm scripts:
 - `npm run lint:tokens`: Fails on any raw colour literals outside design token definitions (`tokens.css`).
 - `npm run type-check`: Validates TypeScript type safety without emitting build output.
 - `npm run test:rules`: Runs the Firestore security-rules emulator suite (`firestore/tests/rules.emulator.test.ts` against the root `firestore.rules`). Requires Java and a free port 8080; stop any orphaned `java.exe` emulator process if the port is taken. A leftover `emulators:exec` run from another worktree will respawn the JVM, so stop the supervising `firebase.js emulators:exec ...` Node process first (killing the `java.exe` alone just gets it restarted).
+- **Emulator-backed e2e needs both variables.** `VITE_FIREBASE_USE_EMULATOR=true` makes the app connect to 127.0.0.1 (`src/firebase/index.js`, DEV only), but the project id it connects under comes from `VITE_FIREBASE_PROJECT_ID`. Run `firebase emulators:exec --project demo-taletranscend` with only the first set and the app talks to the emulator as project `taletranscend`, sees no documents, and specs measuring populated surfaces silently measure nothing. Set both locally; `.github/workflows/ci.yml` (e2e job env) already does.
 
 ## Environment Notes (Offline / Resource-Limited Runs)
 

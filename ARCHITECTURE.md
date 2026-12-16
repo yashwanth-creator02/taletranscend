@@ -2,7 +2,7 @@
 
 ## Overview
 
-TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScript and Firebase. Each page is an independent HTML file with its own entry point, bundled by Vite. This approach keeps the bundle size small and avoids the complexity of a client-side router.
+TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScript and Firebase. Each page is an independent HTML file with its own entry point, bundled by Vite. This approach keeps the bundle size small and avoids the complexity of a full client-side router; the only client-side navigation is a narrow soft-navigation pass between the three shell pages (`src/utils/router.js`, `softNavigate`), which swaps `<main id="main-content">` while the shared chrome stays put.
 
 ## Data Flow
 
@@ -19,7 +19,7 @@ TaleTranscend is a **Multi-Page Application (MPA)** built with vanilla JavaScrip
 ### Why MPA instead of SPA?
 
 - **Simpler mental model:** Each page loads only what it needs, reducing initial payload.
-- **No router complexity:** Standard browser navigation handles page transitions.
+- **No router complexity:** Standard browser navigation handles page transitions. The one exception is a soft-navigation pass between shell pages that reuses the mounted chrome; it only runs once a page has been visited in the session, and every standalone page is always a full load.
 - **SEO & Performance:** Better standard SEO for public tale pages and fast first-contentful paint.
 - **Auth Persistence:** Firebase Auth naturally persists across standard page navigations.
 
@@ -123,9 +123,13 @@ bodies, bookmarks - are measured by `e2e/specs/contrast.spec.js`, which runs
 against the Firebase emulators so the populated state is reachable headlessly:
 
 ```powershell
+$env:VITE_FIREBASE_USE_EMULATOR = 'true'
+$env:VITE_FIREBASE_PROJECT_ID = 'demo-taletranscend'
 npx firebase emulators:exec --only firestore,auth --project demo-taletranscend `
   "node e2e/seed-emulator.mjs && npm run e2e -- e2e/specs/contrast.spec.js --project=chromium"
 ```
+
+Both variables are required locally. `--project demo-taletranscend` only redirects the CLI; without `VITE_FIREBASE_PROJECT_ID` the app itself connects to the emulator under the real `taletranscend` project id, sees no documents, and the spec silently measures empty surfaces. CI sets both (`ci.yml`, e2e job env).
 
 The spec skips unless the project id is `demo-*` and the emulator flag is set,
 so it can never report on production data. Both harnesses share the measurement
@@ -239,13 +243,21 @@ TaleTranscend features three global interface themes configured in `src/assets/c
 2. **Midnight Dark (`dark`)**: High-contrast charcoal obsidian theme (`#0b0d13`) with electric indigo highlights and silver typography.
 3. **Illuminated Light (`light`)**: Authentic mythic archival parchment theme (`#f7f5f0`) with ivory surfaces, warm slate borders, and imperial dark slate ink typography.
 
-All 11 HTML entry points employ a synchronous `<head>` script and critical anti-FOUC gate `<style>` block to eliminate visual flash during boot. Theme changes in Settings synchronize across active tabs via the `storage` event.
+Every HTML entry point (21, listed in `PAGES` in `vite.config.js`) employs a synchronous `<head>` script to eliminate visual flash during boot. On the three shell pages the critical anti-FOUC gate `<style>` block, its 1.5 s fallback and its `<noscript>` twin come from the `shell-head:*` segment of `src/views/shell.html`, injected into `<head>` by `scripts/vite-plugin-shell-template.mjs`; every other page carries its own copy. Theme changes in Settings synchronize across active tabs via the `storage` event.
+
+### Shared chrome template
+
+The header, mobile dock, notifications trigger, command palette, toast hub, skip link, atmosphere and boot curtain are defined once, in `src/views/shell.html`. A Vite `transformIndexHtml` plugin inlines the `shell:*` and `shell-head:*` segments into `index.html`, `library.html` and `toc.html` at dev and build time; those views contain only `<main id="main-content">` and their own page assets. `hydrateNav()` in `src/ui/components/nav/nav.js` attaches behaviour to the already-rendered markup instead of injecting it, so the chrome is in the first paint and persists across the shell-to-shell soft-navigation pass. Profile, shelf, tale, reader, settings, login, contribution and the error pages are standalone: they own their chrome and always load as full documents. `src/utils/__tests__/shell-contract.test.js` enforces the contract.
+
+### Cross-document page transitions
+
+Standalone child pages load as full documents, but entry and exit are animated with cross-document View Transitions instead of a hard cut: entering slides the child in over the current page (forward), Back slides it out to the right above the destination (back). Both documents opt in with `@view-transition { navigation: auto; }` in `src/assets/css/base.css` (inside `prefers-reduced-motion: no-preference`; every entry page already loads `base.css` via its page JS). Direction is stamped as `<html data-nav-dir="forward|back">` by a parser-blocking head script, `src/utils/nav-direction-inline.js`, which `scripts/vite-plugin-shell-template.mjs` inlines into every page's `<head>` before first paint - the only point early enough to influence the browser's new-page snapshot. It reads `navigation.activation` entry indices on traverses (lower index = back), treats a push as forward, leaves `replace` unstamped (the index does not move, so direction is unknown and the default cross-fade plays), and lets a `tt-nav-dir` session flag (written by `markNextNavigationBack()`) win for pushes that are semantically back, e.g. `safeNavigateBack`'s deep-link fallback; the flag is consumed on read. Both back paths - `safeNavigateBack` and the reader's `goBackToTale` - delegate to `navigateBackTo()` in `src/utils/navigation.ts`, which owns the traversal-vs-push decision, so they cannot drift apart. `#app-nav`/`#app-dock` carry `view-transition-name` on shell pages only, so the chrome does not flicker; during same-document soft navigation `router.js` clears `data-nav-dir` and sets `data-soft-nav`, which drops those names so Home/Library/TOC keep their original single-root cross-fade. Two things that would fight the browser's snapshot are handled: the manual opacity fades in `router.js`/`navigation.ts` are skipped where `'PageSwapEvent' in window`, and the boot gate reveals at `DOMContentLoaded` for same-origin internal navigations only where `'PageSwapEvent' in window` (cold loads and browsers without cross-document transitions keep the curtain and its 1.5 s fallback). That gate exists once, in `src/utils/boot-gate-inline.js`, and the same plugin inlines it into every page; `focusAfterCrossDocumentEntry()` then moves focus to `main#main-content` so keyboard and screen-reader users start at the new content. Where cross-document transitions are unsupported the behaviour is exactly the previous normal load. `e2e/specs/child-transitions.spec.js` covers the direction stamps, the deep-link flag path, a real card click, a slow-data reveal, cold loads and reduced motion.
 
 ## Security Model
 
-- **Anonymous Auth:** All users are authenticated anonymously by default to ensure data ownership without requiring a sign-up wall.
+- **Auth:** Every visitor is signed in anonymously by default so data has an owner without a sign-up wall; Google, email and guest sign-in give a durable identity (ADR 0005). Anonymous sessions are real authenticated users to Firestore rules, so a rule that says "any authenticated user" includes them.
 - **Ownership-based:** Security rules (defined in `firestore.rules`) ensure users can only modify their own drafts, bookmarks, and progress.
-- **Public reads:** Published tales and their metadata are globally readable by all authenticated users.
+- **Public reads:** Published tales, chapters, comments and user profile documents are readable by anyone, signed in or not (`allow read: if true` / visibility checks, see `firestore.rules`). Do not store anything in them that should be private, including contact details.
 
 ## Testing Strategy
 
@@ -261,7 +273,7 @@ All 11 HTML entry points employ a synchronous `<head>` script and critical anti-
 1. **No server-side rendering (yet):** Tales are only discoverable by direct link if pre-rendered or indexed via dynamic metadata.
 2. **No real-time updates:** The library and comments use batched fetching to optimize costs and complexity.
 3. **Client-side validation:** Most validation happens at the factory/UI level; production should implement server-side validation via Cloud Functions.
-4. **Anonymous auth only:** Users cannot currently recover accounts if they clear their browser cache or switch devices.
+4. **Anonymous sessions are device-bound:** an anonymous user cannot recover their account after clearing browser data or switching device; signing in with Google or email avoids this.
 
 ## Future Roadmap
 

@@ -24,15 +24,12 @@ const CORE_ROUTES = [
   { path: '/', source: 'src/views/index.html', changefreq: 'daily', priority: '1.0' },
   { path: '/library', source: 'src/views/library.html', changefreq: 'daily', priority: '0.9' },
   { path: '/toc', source: 'src/views/toc.html', changefreq: 'daily', priority: '0.8' },
-  { path: '/shelf', source: 'src/views/shelf.html', changefreq: 'weekly', priority: '0.7' },
-  {
-    path: '/contribution',
-    source: 'src/views/contribution.html',
-    changefreq: 'monthly',
-    priority: '0.6',
-  },
+  // /shelf and /contribution are signed-in workspaces, not content: they are noindex and
+  // deliberately absent here.
 ];
 
+// UNVERIFIED: these ids are not in scripts/seed-tales.mjs or e2e/seed-emulator.mjs (those use
+// tale-008..tale-031). Confirm they exist in production, or replace this list.
 const KNOWN_TALES = [
   { id: 'gilgamesh', chapters: 3 },
   { id: 'alexandria-beacon', chapters: 2 },
@@ -77,19 +74,10 @@ export function generateXml(dateFor = lastCommitDate) {
 
   for (const tale of KNOWN_TALES) {
     urls.push(urlEntry(`${BASE_URL}/tales/${tale.id}`, 'weekly', '0.8', talesModified));
-    urls.push(urlEntry(`${BASE_URL}/tale.html?id=${tale.id}`, 'weekly', '0.8', talesModified));
 
     for (let i = 0; i < tale.chapters; i++) {
       urls.push(
         urlEntry(`${BASE_URL}/tales/${tale.id}/read/${i}`, 'monthly', '0.7', talesModified)
-      );
-      urls.push(
-        urlEntry(
-          `${BASE_URL}/reader.html?id=${tale.id}&amp;chapter=${i}`,
-          'monthly',
-          '0.7',
-          talesModified
-        )
       );
     }
   }

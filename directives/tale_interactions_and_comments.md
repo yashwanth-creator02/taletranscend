@@ -192,7 +192,7 @@ Define the standard operating procedures, data structures, and UI behaviors for 
   - Mobile button labels: Hero action grid maintains concise labels (`Initiate`, `Resume`, `Shelf`) to avoid multiline wrapping or overflow. Desktop retains expanded labels (`Initiate Reading`, `Resume Reading`, `Save to Shelf`).
   - Safe-Area Insets: The mobile floating action bar incorporates `calc(var(--space-4) + env(safe-area-inset-bottom, 0px))` to clear modern gesture navigation bars and home indicators.
 - **Dedicated Archival Reading Header**:
-  - The Tale Archive page (`tale.html`) purposefully does not mount the shared Global Header (`#app-nav`) or Command Palette (`initNav()`). Instead, it features its own clean, dedicated breadcrumb top bar (`#btn-back-nav` returning to Library) and reader-first layout, eliminating visual header clutter and maximizing reading space.
+  - The Tale Archive page (`tale.html`) purposefully is a standalone page: it never receives the shared chrome (`#app-nav`, `#app-dock`) from `src/views/shell.html` and never calls `hydrateNav()`. Instead, it features its own clean, dedicated breadcrumb top bar (`#btn-back-nav` returning to Library) and reader-first layout, eliminating visual header clutter and maximizing reading space.
 - **Design Tokens**: All background, text, border, and accent colors must reference CSS variables in `tokens.css`.
 
 ## Tools / Scripts to Use

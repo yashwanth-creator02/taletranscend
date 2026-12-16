@@ -7,7 +7,7 @@ import '@css/nav.css';
 import '@css/components.css';
 import '@css/pages/home.css';
 
-import { initNav } from '@ui/components/nav/nav.js';
+import { hydrateNav } from '@ui/components/nav/nav.js';
 import {
   navigateTo,
   initPageReveal,
@@ -28,9 +28,10 @@ import { initFooterTheme } from '@ui/components/footerTheme.js';
 const log = createLogger('Home');
 
 initPageReveal();
-initNav();
+hydrateNav();
 
 let _resizeBound = false;
+let _searchHideBound = false;
 let _cachedTrendingTales = [];
 
 export function initHomePage() {
@@ -147,14 +148,20 @@ function _initInteractions() {
       }, 150);
     });
 
-    document.addEventListener('click', (e) => {
-      if (
-        !e.target?.closest?.('#home-search-form') &&
-        !e.target?.closest?.('#home-search-suggestions')
-      ) {
-        suggestionsBox.classList.add('hidden');
-      }
-    });
+    // The listener is document-level and the box is queried fresh each time,
+    // so it survives the swap without re-binding. Guard it anyway: a soft
+    // return re-enters this init and would otherwise stack duplicates.
+    if (!_searchHideBound) {
+      _searchHideBound = true;
+      document.addEventListener('click', (e) => {
+        if (
+          !e.target?.closest?.('#home-search-form') &&
+          !e.target?.closest?.('#home-search-suggestions')
+        ) {
+          document.getElementById('home-search-suggestions')?.classList.add('hidden');
+        }
+      });
+    }
   }
 
   // Preserve clean viewport positioning when resizing across responsive breakpoints

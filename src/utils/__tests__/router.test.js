@@ -6,6 +6,7 @@ import {
   softNavigate,
   initRouter,
 } from '../router.js';
+import { getRouteByUrl } from '../routes.js';
 import { cacheService } from '@services/index.js';
 
 describe('Router & Soft Navigation', () => {
@@ -22,7 +23,7 @@ describe('Router & Soft Navigation', () => {
         <a href="/library.html" class="nav-link">Library</a>
         <a href="/shelf.html" class="nav-link">Shelf</a>
       </div>
-      <div id="mobile-dock-container">
+      <div id="app-dock">
         <a href="/index.html" class="mobile-dock__item mobile-dock__item--active">Home</a>
         <a href="/library.html" class="mobile-dock__item">Library</a>
       </div>
@@ -30,6 +31,21 @@ describe('Router & Soft Navigation', () => {
         <h1>Old Page</h1>
       </main>
     `;
+  });
+
+  describe('session visit tracking', () => {
+    // Nothing else records visits: without this call every soft-vs-full decision
+    // reads "first visit" and the shell is reloaded on every navigation.
+    it('records the page it initializes on', async () => {
+      vi.resetModules();
+      const fresh = await import('../router.js');
+      const { cacheService: freshCache } = await import('@services/index.js');
+      freshCache.enableForTests();
+
+      fresh.initRouter();
+
+      expect(freshCache.isFirstVisit(window.location.href)).toBe(false);
+    });
   });
 
   describe('isStandalonePage', () => {
@@ -43,9 +59,35 @@ describe('Router & Soft Navigation', () => {
       expect(isStandalonePage('/contribution.html')).toBe(true);
 
       expect(isStandalonePage('/library.html')).toBe(false);
-      expect(isStandalonePage('/profile.html')).toBe(false);
+      expect(isStandalonePage('/profile.html')).toBe(true);
+      expect(isStandalonePage('/settings.html')).toBe(true);
       expect(isStandalonePage('/toc.html')).toBe(false);
       expect(isStandalonePage('/')).toBe(false);
+    });
+  });
+
+  describe('route registry classification', () => {
+    it('classifies profile and settings as standalone', () => {
+      expect(getRouteByUrl('/profile.html').shell).toBe('standalone');
+      expect(getRouteByUrl('/settings.html').shell).toBe('standalone');
+    });
+
+    it('classifies every shell page as app', () => {
+      for (const p of ['/', '/index.html', '/library.html', '/toc.html']) {
+        expect(getRouteByUrl(p).shell).toBe('app');
+      }
+    });
+
+    it('routes every generated error page standalone', () => {
+      for (const code of [400, 401, 403, 404, 405, 408, 429, 500, 502, 503, 504]) {
+        expect(getRouteByUrl(`/${code}.html`).shell).toBe('standalone');
+      }
+    });
+
+    it('treats profile as a large change from a shell page', () => {
+      expect(isSmallChange('http://localhost:5173/', 'http://localhost:5173/profile.html')).toBe(
+        false
+      );
     });
   });
 
@@ -55,10 +97,7 @@ describe('Router & Soft Navigation', () => {
         true
       );
       expect(
-        isSmallChange('http://localhost:5173/library.html', 'http://localhost:5173/profile.html')
-      ).toBe(true);
-      expect(
-        isSmallChange('http://localhost:5173/profile.html', 'http://localhost:5173/toc.html')
+        isSmallChange('http://localhost:5173/library.html', 'http://localhost:5173/toc.html')
       ).toBe(true);
       expect(
         isSmallChange('http://localhost:5173/toc.html', 'http://localhost:5173/index.html')
@@ -106,8 +145,8 @@ describe('Router & Soft Navigation', () => {
 
       const homeLink = document.querySelector('#app-nav a[href="/index.html"]');
       const libLink = document.querySelector('#app-nav a[href="/library.html"]');
-      const homeDock = document.querySelector('#mobile-dock-container a[href="/index.html"]');
-      const libDock = document.querySelector('#mobile-dock-container a[href="/library.html"]');
+      const homeDock = document.querySelector('#app-dock a[href="/index.html"]');
+      const libDock = document.querySelector('#app-dock a[href="/library.html"]');
 
       expect(homeLink?.classList.contains('nav-link--active')).toBe(false);
       expect(libLink?.classList.contains('nav-link--active')).toBe(true);
@@ -174,6 +213,55 @@ describe('Router & Soft Navigation', () => {
 
       await softNavigate(target);
       expect(window.location.href).toBe(target);
+    });
+
+    it('skips the manual fade on full reload when cross-document transitions are supported', async () => {
+      vi.stubGlobal('PageSwapEvent', class PageSwapEvent {});
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn() })
+      );
+      document.body.style.opacity = '';
+      document.body.style.pointerEvents = '';
+
+      const target = `${window.location.origin}/reader.html`;
+      delete window.location;
+      window.location = {
+        href: 'http://localhost:3000/library.html',
+        origin: 'http://localhost:3000',
+        pathname: '/library.html',
+      };
+
+      await softNavigate(target);
+
+      expect(window.location.href).toBe(target);
+      expect(document.body.style.opacity).toBe('');
+      expect(document.body.style.pointerEvents).toBe('');
+    });
+
+    it('keeps the manual fade on full reload when cross-document transitions are unsupported', async () => {
+      // `'PageSwapEvent' in window` is the probe, so the property must be
+      // absent entirely — stubbing it to undefined would still count as present.
+      delete window.PageSwapEvent;
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn() })
+      );
+      document.body.style.opacity = '';
+      document.body.style.pointerEvents = '';
+
+      const target = `${window.location.origin}/reader.html`;
+      delete window.location;
+      window.location = {
+        href: 'http://localhost:3000/library.html',
+        origin: 'http://localhost:3000',
+        pathname: '/library.html',
+      };
+
+      await softNavigate(target);
+
+      expect(document.body.style.opacity).toBe('0');
+      expect(document.body.style.pointerEvents).toBe('none');
     });
 
     it('initializes router event listeners without error', () => {

@@ -20,6 +20,13 @@ const DEV_PORT = (() => {
 
 const BASE_URL = `http://127.0.0.1:${DEV_PORT}`;
 
+// Production-build runs (e2e/specs/production-build.spec.js) need a static
+// server, not the dev one: only `vite preview` proves the head scripts land
+// before first paint with real bundled CSS. `E2E_PREVIEW=1` switches the web
+// server to the built `dist/`; build first with `npm run build`.
+const PREVIEW_PORT = DEV_PORT + 1 <= 65535 ? DEV_PORT + 1 : 4173;
+const BASE_URL_PREVIEW = `http://127.0.0.1:${PREVIEW_PORT}`;
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30 * 1000,
@@ -31,7 +38,7 @@ export default defineConfig({
   reporter: 'html',
   use: {
     actionTimeout: 0,
-    baseURL: BASE_URL,
+    baseURL: process.env.E2E_PREVIEW ? BASE_URL_PREVIEW : BASE_URL,
     trace: 'on-first-retry',
   },
   projects: [
@@ -40,10 +47,18 @@ export default defineConfig({
     { name: 'Mobile Chrome', use: { ...devices['Pixel 7'] } },
     { name: 'Mobile Safari', use: { ...devices['iPhone 14'] } },
   ],
-  webServer: {
-    command: `npx vite --host 127.0.0.1 --port ${DEV_PORT}`,
-    url: `${BASE_URL}/library.html`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  webServer: process.env.E2E_PREVIEW
+    ? {
+        command: `npx vite preview --host 127.0.0.1 --port ${PREVIEW_PORT}`,
+        url: `${BASE_URL_PREVIEW}/library.html`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+        env: { E2E_PREVIEW_PORT: String(PREVIEW_PORT) },
+      }
+    : {
+        command: `npx vite --host 127.0.0.1 --port ${DEV_PORT}`,
+        url: `${BASE_URL}/library.html`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+      },
 });
