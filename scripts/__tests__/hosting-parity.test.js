@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ROUTES, getRouteByUrl } from '../../src/utils/routes.js';
 import { ERROR_CODES } from '../lib/error-codes.mjs';
+import { cleanUrlPage } from '../lib/clean-urls.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -19,6 +20,7 @@ const vercel = readJson('vercel.json');
 
 /** URL path -> page that must be served (no extension). */
 const EXPECTED = {
+  '/status': 'status',
   '/sitemap': 'toc',
   '/toc/anything': 'toc',
   '/library/anything': 'library',
@@ -98,6 +100,14 @@ describe('hosting parity', () => {
     for (const route of ROUTES) {
       expect(fs.existsSync(path.join(root, 'src/views', route.file)), route.file).toBe(true);
     }
+  });
+
+  it('ships the static status page and serves it from the Vite dev server', () => {
+    expect(fs.existsSync(path.join(root, 'src/views/status.html'))).toBe(true);
+    expect(cleanUrlPage('/status')).toBe('/status.html');
+    expect(cleanUrlPage('/status/')).toBe('/status.html');
+    expect(cleanUrlPage('/429')).toBe('/429.html');
+    expect(cleanUrlPage('/statusx')).toBeNull();
   });
 });
 

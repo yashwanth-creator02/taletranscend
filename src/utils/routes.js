@@ -117,6 +117,13 @@ export const ROUTES = [
     match: (path) => path === '/settings.html' || path === '/settings',
   },
   {
+    id: 'status',
+    file: 'status.html',
+    shell: 'standalone',
+    navActive: 'status.html',
+    match: (path) => path === '/status.html' || path === '/status',
+  },
+  {
     id: '404',
     file: '404.html',
     shell: 'standalone',

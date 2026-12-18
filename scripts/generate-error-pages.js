@@ -128,6 +128,16 @@ const PAGES = [
   },
 ];
 
+// Static pages that are not HTTP errors: no numeric code, own controller.
+const STATUS_PAGES = [
+  {
+    file: 'status',
+    documentTitle: 'Service Status',
+    description:
+      'The archive has reached a service allowance. See when it returns and what you can do now.',
+  },
+];
+
 const escapeHtml = (value) =>
   String(value)
     .replace(/&/g, '&amp;')
@@ -153,14 +163,11 @@ function renderAction(action) {
             </a>`;
 }
 
-function renderPage(page) {
-  const documentTitle = `${page.documentTitle} | TaleTranscend`;
-  const canonical = `${BASE_URL}/${page.code}`;
-  const description = escapeHtml(page.description);
+function renderDocumentHead({ title, canonical, description: rawDescription, moduleSrc }) {
+  const documentTitle = `${title} | TaleTranscend`;
+  const description = escapeHtml(rawDescription);
 
-  return `<!doctype html>
-<html lang="en">
-  <head>
+  return `<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
@@ -329,8 +336,21 @@ function renderPage(page) {
       </style>
     </noscript>
 
-    <script type="module" src="../pages/errors/error.js"></script>
-  </head>
+    <script type="module" src="${moduleSrc}"></script>
+  </head>`;
+}
+
+function renderPage(page) {
+  const canonical = `${BASE_URL}/${page.code}`;
+
+  return `<!doctype html>
+<html lang="en">
+  ${renderDocumentHead({
+    title: page.documentTitle,
+    canonical,
+    description: page.description,
+    moduleSrc: '../pages/errors/error.js',
+  })}
 
   <body
     class="antialiased page-fade-in flex flex-col h-screen overflow-hidden"
@@ -413,6 +433,88 @@ function renderPage(page) {
 `;
 }
 
+// The static status shell. One page, no numeric code: the controller reads
+// ?kind=quota&service=... and sessionStorage context, and must load with no
+// Firebase SDK in the graph (see src/pages/status/status.js).
+function renderStatusPage(page) {
+  const canonical = `${BASE_URL}/${page.file}`;
+
+  return `<!doctype html>
+<html lang="en">
+  ${renderDocumentHead({
+    title: page.documentTitle,
+    canonical,
+    description: page.description,
+    moduleSrc: '../pages/status/status.js',
+  })}
+
+  <body
+    class="antialiased page-fade-in flex flex-col h-screen overflow-hidden"
+    data-status-page="true"
+  >
+    <div id="app-boot-curtain" aria-hidden="true">
+      <div class="boot-crest">
+        <img src="/logo.png" alt="" width="26" height="26" class="object-contain" />
+      </div>
+    </div>
+
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="fixed inset-0 -z-10 bg-bg-base">
+      <div
+        class="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.08),transparent_50%)]"
+      ></div>
+      <div
+        class="absolute inset-0 bg-[radial-gradient(circle_at_80%_80%,rgba(139,92,246,0.05),transparent_40%)]"
+      ></div>
+    </div>
+
+    <main id="main-content" class="flex-1 flex items-center justify-center px-6">
+      <div class="text-center max-w-md">
+        <h1 id="status-title" class="page-title" data-title-scale="page">The archive hit a limit</h1>
+
+        <p id="status-body" class="mt-4 text-sm text-muted leading-relaxed">
+          Something interrupted the archive. Try again in a moment, or return home.
+        </p>
+        <p id="status-reset" class="mt-4 text-sm text-ink leading-relaxed" hidden></p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <button
+            type="button"
+            class="btn btn-primary px-6 py-3 rounded-xl text-sm font-semibold"
+            data-status-retry
+          >
+            Try again
+          </button>
+          <a
+            href="/index.html"
+            class="btn btn-ghost px-6 py-3 rounded-xl text-sm font-semibold"
+          >
+            Return home
+          </a>
+        </div>
+
+        <section id="error-context" class="error-context" aria-label="Request details" hidden>
+          <div class="error-context__row">
+            <span class="error-context__label">Requested</span>
+            <span id="error-context-source" class="error-context__value"></span>
+          </div>
+          <div class="error-context__row">
+            <span class="error-context__label">Logged</span>
+            <time id="error-context-time" class="error-context__value"></time>
+          </div>
+        </section>
+
+        <p id="error-offline-hint" class="error-offline-hint" hidden>
+          You appear to be offline. Reconnect, then try again.
+        </p>
+      </div>
+    </main>
+  </body>
+</html>
+`;
+}
+
 if (!fs.existsSync(viewsDir)) {
   throw new Error(`Missing views directory: ${viewsDir}`);
 }
@@ -423,6 +525,18 @@ if (JSON.stringify(copyCodes) !== JSON.stringify([...ERROR_CODES].sort((a, b) =>
   throw new Error(
     `PAGES (${copyCodes.join(', ')}) does not match scripts/lib/error-codes.mjs (${ERROR_CODES.join(', ')})`
   );
+}
+
+if (STATUS_PAGES.length === 0) {
+  throw new Error('STATUS_PAGES must not be empty');
+}
+for (const page of STATUS_PAGES) {
+  if (typeof page.file !== 'string' || !/^[a-z][a-z0-9-]*$/.test(page.file)) {
+    throw new Error(`Status page file must be a lowercase non-numeric name: ${page.file}`);
+  }
+  if ('code' in page) {
+    throw new Error(`Status page ${page.file} must not declare a numeric HTTP code`);
+  }
 }
 
 let written = 0;
@@ -438,4 +552,16 @@ for (const page of PAGES) {
   written += 1;
 }
 
-console.log(`Generated ${written} error pages in ${viewsDir}`);
+for (const page of STATUS_PAGES) {
+  const source = renderStatusPage(page);
+  const formatted = await prettier.format(source, {
+    parser: 'html',
+    printWidth: 100,
+    singleQuote: true,
+  });
+  const target = path.join(viewsDir, `${page.file}.html`);
+  fs.writeFileSync(target, formatted, 'utf8');
+  written += 1;
+}
+
+console.log(`Generated ${written} error and status pages in ${viewsDir}`);

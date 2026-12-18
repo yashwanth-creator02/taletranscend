@@ -24,6 +24,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 import { shellTemplatePlugin } from './scripts/vite-plugin-shell-template.mjs';
 import { ERROR_CODES } from './scripts/lib/error-codes.mjs';
+import { cleanUrlPage } from './scripts/lib/clean-urls.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,7 +44,6 @@ const r = (p) => path.resolve(__dirname, p);
 
 /** The static error pages. Single source: scripts/lib/error-codes.mjs. */
 const ERROR_PAGES = ERROR_CODES.map(String);
-const ERROR_PAGE_PATTERN = new RegExp(`^/(?:${ERROR_PAGES.join('|')})/?$`);
 
 /** Every HTML entry point. Adding a page means adding one line here. */
 const PAGES = [
@@ -57,6 +57,7 @@ const PAGES = [
   'login',
   'settings',
   'toc',
+  'status',
   ...ERROR_PAGES,
 ];
 
@@ -69,8 +70,9 @@ function hierarchicalRoutesPlugin() {
         const query = (req.url || '').includes('?') ? '?' + (req.url || '').split('?')[1] : '';
         const url = rawUrl.replace(/^\/\.\./, '');
 
-        if (ERROR_PAGE_PATTERN.test(url)) {
-          req.url = url.replace(/\/$/, '') + '.html' + query;
+        const cleanTarget = cleanUrlPage(url);
+        if (cleanTarget) {
+          req.url = cleanTarget + query;
         } else if (/^\/tales\/[^/]+\/(?:read|chapters?|fragments?)(\/.*)?$/.test(url)) {
           req.url = '/reader.html' + query;
         } else if (/^\/(?:reader|chapters?|fragments?)(\/.*)?$/.test(url)) {
