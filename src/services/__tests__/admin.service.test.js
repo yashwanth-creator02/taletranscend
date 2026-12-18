@@ -11,9 +11,19 @@ vi.mock('@fb/index.js', () => ({
   auth: {
     currentUser: { uid: 'admin-123' },
   },
+  db: { name: 'mock-db' },
   refs: {
     user: vi.fn((uid) => `users/${uid}`),
     tale: vi.fn((tid) => `tales/${tid}`),
+    chapters: vi.fn((tid) => `tales/${tid}/chapters`),
+    comments: vi.fn((tid) => `tales/${tid}/comments`),
+    commentReplies: vi.fn((tid, cid) => `tales/${tid}/comments/${cid}/replies`),
+    commentLikes: vi.fn((tid, cid) => `tales/${tid}/comments/${cid}/likes`),
+    commentReplyLikes: vi.fn(
+      (tid, cid, rid) => `tales/${tid}/comments/${cid}/replies/${rid}/likes`
+    ),
+    taleReactions: vi.fn((tid) => `tales/${tid}/reactions`),
+    taleVersions: vi.fn((tid) => `tales/${tid}/versions`),
     deletionRequests: vi.fn(() => 'deletionRequests'),
     deletionRequest: vi.fn((id) => `deletionRequests/${id}`),
     notifications: vi.fn((uid) => `users/${uid}/notifications`),
@@ -23,6 +33,10 @@ vi.mock('@fb/index.js', () => ({
   updateDoc: vi.fn(() => Promise.resolve()),
   deleteDoc: vi.fn(() => Promise.resolve()),
   addDoc: vi.fn(() => Promise.resolve({ id: 'notif-1' })),
+  writeBatch: vi.fn(() => ({
+    delete: vi.fn(),
+    commit: vi.fn(() => Promise.resolve()),
+  })),
   query: vi.fn((...args) => ({ type: 'query', args })),
   where: vi.fn((field, op, val) => ({ type: 'where', field, op, val })),
   orderBy: vi.fn((field, dir) => ({ type: 'orderBy', field, dir })),
@@ -51,8 +65,10 @@ vi.mock('@/utils', () => ({
 }));
 
 describe('admin.service', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    const { getDocs } = await import('@fb/index.js');
+    getDocs.mockResolvedValue({ docs: [] });
   });
 
   describe('isCurrentUserAdmin', () => {
@@ -199,6 +215,31 @@ describe('admin.service', () => {
       );
       expect(refs.tale).toHaveBeenCalledWith('tale-abc');
       expect(refs.deletionRequest).toHaveBeenCalledWith('req-1');
+    });
+
+    it('aborts before approving when the tale tree delete fails', async () => {
+      const { getDocs, updateDoc } = await import('@fb/index.js');
+      getDocs.mockRejectedValueOnce(new Error('permission-denied'));
+
+      await expect(
+        approveTaleDeletionRequest({ requestId: 'req-fail', taleId: 'tale-fail' })
+      ).rejects.toThrow('permission-denied');
+      expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    it('dissolves nested comments, replies, likes and chapters before the tale doc', async () => {
+      const { getDocs, writeBatch, refs, deleteDoc } = await import('@fb/index.js');
+      getDocs
+        .mockResolvedValueOnce({ docs: [{ id: 'c1' }] }) // comments
+        .mockResolvedValueOnce({ docs: [{ id: 'r1' }] }) // replies of c1
+        .mockResolvedValueOnce({ docs: [{ id: 'l1', ref: 'reply-like-ref' }] }) // reply likes
+        .mockResolvedValue({ docs: [] }); // remaining collections
+
+      await approveTaleDeletionRequest({ requestId: 'req-3', taleId: 'tale-nested' });
+
+      expect(refs.commentReplyLikes).toHaveBeenCalledWith('tale-nested', 'c1', 'r1');
+      expect(writeBatch).toHaveBeenCalled();
+      expect(deleteDoc).toHaveBeenCalledWith('tales/tale-nested');
     });
   });
 

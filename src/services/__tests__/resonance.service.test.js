@@ -2,19 +2,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { toggleResonance, getResonanceStatus, getResonanceCount } from '../resonance.service.js';
 
 // Mock @fb/index.js
-vi.mock('@fb/index.js', () => ({
-  auth: { currentUser: { uid: 'u1' } },
-  getDoc: vi.fn(),
-  setDoc: vi.fn(() => Promise.resolve()),
-  deleteDoc: vi.fn(() => Promise.resolve()),
-  updateDoc: vi.fn(() => Promise.resolve()),
-  increment: vi.fn((v) => ({ type: 'increment', value: v })),
-  serverTimestamp: vi.fn(() => 'mock-timestamp'),
-  refs: {
-    taleReaction: vi.fn((tid, uid) => ({ path: `tales/${tid}/reactions/${uid}` })),
-    tale: vi.fn((tid) => ({ path: `tales/${tid}` })),
-  },
-}));
+vi.mock('@fb/index.js', () => {
+  const getDoc = vi.fn();
+  const setDoc = vi.fn(() => Promise.resolve());
+  const deleteDoc = vi.fn(() => Promise.resolve());
+  const updateDoc = vi.fn(() => Promise.resolve());
+  return {
+    auth: { currentUser: { uid: 'u1' } },
+    db: {},
+    getDoc,
+    setDoc,
+    deleteDoc,
+    updateDoc,
+    runTransaction: vi.fn(async (_db, fn) =>
+      fn({ get: getDoc, set: setDoc, update: updateDoc, delete: deleteDoc })
+    ),
+    increment: vi.fn((v) => ({ type: 'increment', value: v })),
+    serverTimestamp: vi.fn(() => 'mock-timestamp'),
+    refs: {
+      taleReaction: vi.fn((tid, uid) => ({ path: `tales/${tid}/reactions/${uid}` })),
+      tale: vi.fn((tid) => ({ path: `tales/${tid}` })),
+    },
+  };
+});
 
 // Mock @/utils
 vi.mock('@/utils', () => ({
@@ -58,7 +68,8 @@ describe('ResonanceService', () => {
       getDoc
         .mockResolvedValueOnce({ exists: () => false }) // reactionSnap
         .mockResolvedValueOnce({
-          // updatedSnap
+          // taleSnap
+          exists: () => true,
           data: () => ({ reactionCount: 10 }),
         });
 
@@ -71,8 +82,8 @@ describe('ResonanceService', () => {
           type: 'like',
         })
       );
-      expect(updateDoc).toHaveBeenCalled();
-      expect(result).toEqual({ active: true, count: 10 });
+      expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { reactionCount: 11 });
+      expect(result).toEqual({ active: true, count: 11 });
     });
 
     it('should remove reaction if it exists (toggle OFF)', async () => {
@@ -82,14 +93,15 @@ describe('ResonanceService', () => {
       getDoc
         .mockResolvedValueOnce({ exists: () => true }) // reactionSnap
         .mockResolvedValueOnce({
-          // updatedSnap
-          data: () => ({ reactionCount: 9 }),
+          // taleSnap
+          exists: () => true,
+          data: () => ({ reactionCount: 10 }),
         });
 
       const result = await toggleResonance('t1');
 
       expect(deleteDoc).toHaveBeenCalled();
-      expect(updateDoc).toHaveBeenCalled();
+      expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { reactionCount: 9 });
       expect(result).toEqual({ active: false, count: 9 });
     });
 

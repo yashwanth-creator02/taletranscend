@@ -4,9 +4,11 @@
 
 import {
   auth,
+  db,
   getDocs,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   orderBy,
   where,
@@ -17,6 +19,42 @@ import { safeAsync, createLogger } from '@/utils';
 import { createNotificationForUser } from './notification.service.js';
 
 const log = createLogger('AdminService');
+
+const DELETE_BATCH_LIMIT = 450;
+
+async function _deleteCollectionDocs(colRef) {
+  const snap = await getDocs(colRef);
+  const docs = snap.docs;
+  for (let i = 0; i < docs.length; i += DELETE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    docs.slice(i, i + DELETE_BATCH_LIMIT).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+}
+
+/**
+ * Dissolves a tale together with every subcollection it owns, children before
+ * the tale document itself so nothing is orphaned. Failures propagate: the
+ * caller must not mark the petition approved when the dissolution is partial.
+ *
+ * @param {string} taleId
+ */
+export async function deleteTaleTree(taleId) {
+  const commentsSnap = await getDocs(refs.comments(taleId));
+  for (const c of commentsSnap.docs) {
+    const repliesSnap = await getDocs(refs.commentReplies(taleId, c.id));
+    for (const r of repliesSnap.docs) {
+      await _deleteCollectionDocs(refs.commentReplyLikes(taleId, c.id, r.id));
+    }
+    await _deleteCollectionDocs(refs.commentReplies(taleId, c.id));
+    await _deleteCollectionDocs(refs.commentLikes(taleId, c.id));
+  }
+  await _deleteCollectionDocs(refs.comments(taleId));
+  await _deleteCollectionDocs(refs.chapters(taleId));
+  await _deleteCollectionDocs(refs.taleReactions(taleId));
+  await _deleteCollectionDocs(refs.taleVersions(taleId));
+  await deleteDoc(refs.tale(taleId));
+}
 
 /**
  * Checks whether the currently authenticated user possesses administrator or moderator privileges.
@@ -104,24 +142,19 @@ export async function approveTaleDeletionRequest({
 
   log.info('Admin approving chronicle deletion request...', { requestId, taleId, adminUid });
 
-  // 1. Delete the tale document from the public library archive
-  await safeAsync(deleteDoc(refs.tale(taleId)), {
-    logContext: 'services.admin.approveTaleDeletionRequest.deleteTale',
-  });
+  // 1. Delete the tale document and every subcollection it owns. Not wrapped
+  // in safeAsync: a failed delete must abort before the petition is marked
+  // approved or the author is told the chronicle was dissolved.
+  await deleteTaleTree(taleId);
 
   // 2. Update the deletion petition status
   const reviewer = adminUid || auth.currentUser?.uid || 'admin';
-  await safeAsync(
-    updateDoc(refs.deletionRequest(requestId), {
-      status: 'approved',
-      reviewedBy: reviewer,
-      reviewedAt: serverTimestamp(),
-      adminNotes: adminNotes.trim(),
-    }),
-    {
-      logContext: 'services.admin.approveTaleDeletionRequest.updateRequest',
-    }
-  );
+  await updateDoc(refs.deletionRequest(requestId), {
+    status: 'approved',
+    reviewedBy: reviewer,
+    reviewedAt: serverTimestamp(),
+    adminNotes: adminNotes.trim(),
+  });
 
   // 3. Dispatch notification to the author if userId is known
   if (userId) {
@@ -199,8 +232,6 @@ export async function adminDeleteTale({ taleId, adminUid = '', reason = '' }) {
   if (!taleId) throw new Error('Tale ID is required for administrative deletion.');
 
   log.warn('Administrative deletion of chronicle executed', { taleId, adminUid, reason });
-  await safeAsync(deleteDoc(refs.tale(taleId)), {
-    logContext: 'services.admin.adminDeleteTale',
-  });
+  await deleteTaleTree(taleId);
   return { success: true };
 }

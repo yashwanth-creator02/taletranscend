@@ -78,6 +78,15 @@ vi.mock('@fb/index.js', () => ({
   getDoc: vi.fn(),
   updateDoc: vi.fn(),
   increment: vi.fn((n) => ({ type: 'increment', value: n })),
+  runTransaction: vi.fn(async (_db, fn) => {
+    const tx = {
+      get: vi.fn(async () => ({ exists: () => false, data: () => ({}) })),
+      set: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    };
+    return fn(tx);
+  }),
   writeBatch: vi.fn((_db) => ({
     set: vi.fn(),
     update: vi.fn(),

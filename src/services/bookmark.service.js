@@ -39,7 +39,7 @@ export async function addToBookmarks({ userId, taleId, tale = {} }) {
   // callers present the change as saved.
   if (guardOffline()) return null;
 
-  if (!checkRateLimit(`bookmark:${uid}`, BOOKMARK_COOLDOWN_MS)) {
+  if (!checkRateLimit(`bookmark:${uid}:${taleId}`, BOOKMARK_COOLDOWN_MS)) {
     const { showToast } = await import('@ui/components/toast.js');
     showToast('Soul link unstable. Please wait.', 'warning');
     return { status: 'rate-limited' };
@@ -72,11 +72,10 @@ export async function addToBookmarks({ userId, taleId, tale = {} }) {
     bookmarkedAt: Date.now(),
   };
 
-  // Optimistically save offline
-  await saveBookmarkOffline(bookmarkData);
-  cacheService.invalidateBookmarks(uid);
-
-  return safeAsync(
+  // Server first: the offline shelf only mirrors what Firestore accepted, so a
+  // failed write never looks saved. setDoc resolves undefined on success, so
+  // map it to an explicit boolean to tell success from the null failure path.
+  const saved = await safeAsync(
     setDoc(
       refs.bookmark(uid, taleId),
       {
@@ -86,12 +85,18 @@ export async function addToBookmarks({ userId, taleId, tale = {} }) {
         updatedAt: serverTimestamp(),
       },
       { merge: true }
-    ),
+    ).then(() => true),
     {
+      fallback: false,
       errorMessage: 'Failed to save bookmark. Please try again.',
       logContext: 'services.bookmark.addToBookmarks',
     }
   );
+  if (!saved) return null;
+
+  await saveBookmarkOffline({ ...bookmarkData, userId: uid });
+  cacheService.invalidateBookmarks(uid);
+  return undefined;
 }
 
 /**
@@ -108,20 +113,26 @@ export async function removeFromBookmarks({ userId, taleId }) {
   // callers present the change as saved.
   if (guardOffline()) return null;
 
-  if (!checkRateLimit(`bookmark:${uid}`, BOOKMARK_COOLDOWN_MS)) {
+  if (!checkRateLimit(`bookmark:${uid}:${taleId}`, BOOKMARK_COOLDOWN_MS)) {
     const { showToast } = await import('@ui/components/toast.js');
     showToast('Soul link unstable. Please wait.', 'warning');
     return { status: 'rate-limited' };
   }
 
   log.info('Removing bookmark', { userId: uid, taleId });
-  await removeBookmarkOffline(taleId);
-  cacheService.invalidateBookmarks(uid);
+  const removed = await safeAsync(
+    deleteDoc(refs.bookmark(uid, taleId)).then(() => true),
+    {
+      fallback: false,
+      errorMessage: 'Failed to remove bookmark.',
+      logContext: 'services.bookmark.removeFromBookmarks',
+    }
+  );
+  if (!removed) return null;
 
-  return safeAsync(deleteDoc(refs.bookmark(uid, taleId)), {
-    errorMessage: 'Failed to remove bookmark.',
-    logContext: 'services.bookmark.removeFromBookmarks',
-  });
+  await removeBookmarkOffline(uid, taleId);
+  cacheService.invalidateBookmarks(uid);
+  return undefined;
 }
 
 /**
@@ -138,7 +149,7 @@ export async function getBookmarks({ userId, onBackgroundUpdate = null } = {}) {
   // If offline, return local cache
   if (!navigator.onLine) {
     log.info('Offline: loading bookmarks from local storage');
-    const local = await getBookmarksOffline();
+    const local = await getBookmarksOffline(userId);
     return local.map((b) => createBookmark(userId, b.taleId, b));
   }
 
@@ -151,7 +162,7 @@ export async function getBookmarks({ userId, onBackgroundUpdate = null } = {}) {
           const snap = await getDocs(refs.bookmarks(userId));
           if (snap.empty) {
             log.info('No bookmarks found', { userId });
-            await syncBookmarksOffline([]);
+            await syncBookmarksOffline(userId, []);
             return [];
           }
           log.info(`Loaded ${snap.docs.length} bookmarks`, { userId });
@@ -159,6 +170,7 @@ export async function getBookmarks({ userId, onBackgroundUpdate = null } = {}) {
 
           // Sync to offline storage
           await syncBookmarksOffline(
+            userId,
             bookmarks.map((b) => ({
               taleId: b.taleId,
               taleTitle: b.taleTitle,

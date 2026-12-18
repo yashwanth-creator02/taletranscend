@@ -52,6 +52,14 @@ export const PATHS = {
   commentLike: (taleId, commentId, uid) =>
     `${APP_ROOT}/public/data/tales/${taleId}/comments/${commentId}/likes/${uid}`,
 
+  /** Likes subcollection inside a reply */
+  commentReplyLikes: (taleId, commentId, replyId) =>
+    `${APP_ROOT}/public/data/tales/${taleId}/comments/${commentId}/replies/${replyId}/likes`,
+
+  /** Single reply like document (keyed by userId) */
+  commentReplyLike: (taleId, commentId, replyId, uid) =>
+    `${APP_ROOT}/public/data/tales/${taleId}/comments/${commentId}/replies/${replyId}/likes/${uid}`,
+
   /** Reactions subcollection (one doc per user) */
   taleReactions: (taleId) => `${APP_ROOT}/public/data/tales/${taleId}/reactions`,
 
@@ -68,10 +76,10 @@ export const PATHS = {
   // ── Public Meta ───────────────────────────────────────────────────
 
   /** featured / trending / new arrivals — admin-controlled */
-  featured: () => `${APP_ROOT}/public/meta/featured`,
+  featured: () => `${APP_ROOT}/public/meta/featured/main`,
 
   /** Global counters */
-  globalStats: () => `${APP_ROOT}/public/meta/stats`,
+  globalStats: () => `${APP_ROOT}/public/meta/stats/global`,
 
   // ── Tags ──────────────────────────────────────────────────────────
 

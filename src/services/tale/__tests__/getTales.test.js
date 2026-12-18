@@ -1,11 +1,18 @@
 // src/services/tale/__tests__/getTales.test.js
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getTales, getTalesPage, getTalesPageNumbered, getTalesByAuthor } from '../getTales.js';
+import {
+  getTales,
+  getTalesPage,
+  getTalesPageNumbered,
+  getTalesByAuthor,
+  clearTalePageCursorCache,
+} from '../getTales.js';
 import { getDocs, getCountFromServer } from '@fb/index.js';
 
 describe('GetTalesService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearTalePageCursorCache();
   });
 
   describe('getTales', () => {
@@ -99,6 +106,28 @@ describe('GetTalesService', () => {
 
       const result = await getTalesPageNumbered({ page: 2, perPage: 1 });
       expect(result.tales[0].id).toBe('t2');
+      expect(getDocs).toHaveBeenCalledTimes(2);
+    });
+
+    it('reuses the cached cursor for sequential next-page requests (one query per page)', async () => {
+      vi.mocked(getCountFromServer)
+        .mockResolvedValueOnce({ data: () => ({ count: 10 }) })
+        .mockResolvedValueOnce({ data: () => ({ count: 10 }) });
+      vi.mocked(getDocs)
+        .mockResolvedValueOnce({
+          empty: false,
+          docs: [{ id: 't1', data: () => ({ title: 'Tale 1' }) }],
+        })
+        .mockResolvedValueOnce({
+          empty: false,
+          docs: [{ id: 't2', data: () => ({ title: 'Tale 2' }) }],
+        });
+
+      await getTalesPageNumbered({ page: 1, perPage: 1 });
+      const result = await getTalesPageNumbered({ page: 2, perPage: 1 });
+
+      expect(result.tales[0].id).toBe('t2');
+      // One query for page 1, one for page 2 — no re-read of page 1.
       expect(getDocs).toHaveBeenCalledTimes(2);
     });
   });

@@ -19,6 +19,18 @@ vi.mock('@fb/index.js', () => ({
     tale: vi.fn((tid) => ({ path: `tales/${tid}` })),
     drafts: vi.fn((uid) => ({ path: `users/${uid}/drafts` })),
     draftChapters: vi.fn((uid, did) => ({ path: `users/${uid}/drafts/${did}/chapters` })),
+    progressList: vi.fn((uid) => ({ path: `users/${uid}/readerProgress` })),
+    progressChapters: vi.fn((uid, tid) => ({
+      path: `users/${uid}/readerProgress/${tid}/chapters`,
+    })),
+    lists: vi.fn((uid) => ({ path: `users/${uid}/lists` })),
+    listTales: vi.fn((uid, lid) => ({ path: `users/${uid}/lists/${lid}/tales` })),
+    bookmarks: vi.fn((uid) => ({ path: `users/${uid}/bookmarks` })),
+    readingHistory: vi.fn((uid) => ({ path: `users/${uid}/readingHistory` })),
+    notifications: vi.fn((uid) => ({ path: `users/${uid}/notifications` })),
+    achievements: vi.fn((uid) => ({ path: `users/${uid}/achievements` })),
+    following: vi.fn((uid) => ({ path: `users/${uid}/following` })),
+    followers: vi.fn((uid) => ({ path: `users/${uid}/followers` })),
     user: vi.fn((uid) => ({ path: `users/${uid}` })),
     readerPrefs: vi.fn((uid) => ({ path: `users/${uid}/preferences/reader` })),
     deletionRequests: vi.fn(() => ({ path: 'deletionRequests' })),
@@ -62,6 +74,7 @@ vi.mock('../tale/getTales.js', () => ({
 // Mock @/utils
 vi.mock('@/utils', () => ({
   safeAsync: vi.fn((promise) => promise),
+  syncBookmarksOffline: vi.fn(() => Promise.resolve()),
   createLogger: vi.fn(() => ({
     debug: vi.fn(),
     info: vi.fn(),
@@ -71,8 +84,10 @@ vi.mock('@/utils', () => ({
 }));
 
 describe('profile.service', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    const { getDocs } = await import('@fb/index.js');
+    getDocs.mockResolvedValue({ docs: [] });
   });
 
   describe('getContinueReading', () => {
@@ -211,6 +226,33 @@ describe('profile.service', () => {
       expect(deleteCurrentUser).toHaveBeenCalled();
       expect(refs.user).toHaveBeenCalledWith('u1');
       expect(refs.readerPrefs).toHaveBeenCalledWith('u1');
+      expect(refs.bookmarks).toHaveBeenCalledWith('u1');
+      expect(refs.progressList).toHaveBeenCalledWith('u1');
+      expect(refs.drafts).toHaveBeenCalledWith('u1');
+    });
+
+    it('cascade-deletes every owned subcollection before deleting the profile doc', async () => {
+      const { getDocs, writeBatch, deleteCurrentUser } = await import('@fb/index.js');
+      const { getTalesByAuthor } = await import('../tale/getTales.js');
+
+      getTalesByAuthor.mockResolvedValueOnce([]);
+      getDocs
+        .mockResolvedValueOnce({ docs: [] }) // drafts
+        .mockResolvedValueOnce({ docs: [] }) // progressList
+        .mockResolvedValueOnce({ docs: [] }) // lists
+        .mockResolvedValueOnce({ docs: [{ id: 'b1', ref: 'bookmark-ref' }] }) // bookmarks
+        .mockResolvedValueOnce({ docs: [] }) // readingHistory
+        .mockResolvedValueOnce({ docs: [] }) // notifications
+        .mockResolvedValueOnce({ docs: [] }) // achievements
+        .mockResolvedValueOnce({ docs: [] }) // following
+        .mockResolvedValueOnce({ docs: [] }); // followers
+
+      await deleteUserAccount('u1');
+
+      expect(writeBatch).toHaveBeenCalledTimes(1);
+      const batch = writeBatch.mock.results[0].value;
+      expect(batch.delete).toHaveBeenCalledWith('bookmark-ref');
+      expect(deleteCurrentUser).toHaveBeenCalled();
     });
   });
 

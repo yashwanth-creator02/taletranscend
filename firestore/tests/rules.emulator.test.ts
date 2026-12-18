@@ -22,7 +22,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { setDoc, doc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { setDoc, doc, updateDoc, writeBatch, increment, serverTimestamp } from 'firebase/firestore';
 
 const PROJECT_ID = 'taletranscend-rules-test';
 const ROOT = 'v1/taletranscend/projects/v1';
@@ -107,14 +107,33 @@ describe('tales/{taleId} — reactionCount permission (Critical Finding #2)', ()
     );
   });
 
-  it('a non-author CAN increment reactionCount only — this is the bug the audit found', async () => {
+  it('a non-author CANNOT increment reactionCount without creating their own reaction', async () => {
     await seedTale('author-1', 'tale-1');
     const readerCtx = testEnv.authenticatedContext('reader-1');
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(readerCtx.firestore(), `${ROOT}/public/data/tales/tale-1`), {
         reactionCount: increment(1),
       })
     );
+  });
+
+  it('a non-author CAN add a resonance atomically with their reaction doc', async () => {
+    await seedTale('author-1', 'tale-1');
+    const readerCtx = testEnv.authenticatedContext('reader-1');
+    const readerDb = readerCtx.firestore();
+    const batch = writeBatch(readerDb);
+    batch.set(doc(readerDb, `${ROOT}/public/data/tales/tale-1/reactions/reader-1`), {
+      userId: 'reader-1',
+      taleId: 'tale-1',
+      type: 'like',
+      createdAt: serverTimestamp(),
+      reactedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(readerDb, `${ROOT}/public/data/tales/tale-1`), {
+      reactionCount: increment(1),
+    });
+    await assertSucceeds(batch.commit());
   });
 
   it('a non-author CANNOT sneak other field changes in alongside reactionCount', async () => {
@@ -905,15 +924,35 @@ describe('tales — ownership and moderation cannot be edited around', () => {
 });
 
 describe('tales — engagement counters', () => {
-  it('a reader CAN add one resonance and remove one', async () => {
+  it('a reader CAN add one resonance and remove one atomically', async () => {
     await seedTale('author-1', 'tale-1', { reactionCount: 5 });
     const ctx = testEnv.authenticatedContext('reader-1');
-    await assertSucceeds(
-      updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
-        reactionCount: increment(1),
-      })
-    );
-    await assertSucceeds(
+    const readerDb = ctx.firestore();
+    const reactionRef = doc(readerDb, `${ROOT}/public/data/tales/tale-1/reactions/reader-1`);
+    const taleRef = doc(readerDb, `${ROOT}/public/data/tales/tale-1`);
+
+    const addBatch = writeBatch(readerDb);
+    addBatch.set(reactionRef, {
+      userId: 'reader-1',
+      taleId: 'tale-1',
+      type: 'like',
+      createdAt: serverTimestamp(),
+      reactedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    addBatch.update(taleRef, { reactionCount: increment(1) });
+    await assertSucceeds(addBatch.commit());
+
+    const removeBatch = writeBatch(readerDb);
+    removeBatch.delete(reactionRef);
+    removeBatch.update(taleRef, { reactionCount: increment(-1) });
+    await assertSucceeds(removeBatch.commit());
+  });
+
+  it('a reader CANNOT decrement reactionCount without an existing reaction to remove', async () => {
+    await seedTale('author-1', 'tale-1', { reactionCount: 5 });
+    const ctx = testEnv.authenticatedContext('reader-1');
+    await assertFails(
       updateDoc(doc(ctx.firestore(), TALE('tale-1')), {
         reactionCount: increment(-1),
       })
