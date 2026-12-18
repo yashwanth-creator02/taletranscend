@@ -12,6 +12,7 @@ import {
   readErrorContext,
   routeError,
 } from '../error-navigation.ts';
+import { QUOTA_CONTEXT_KEY } from '../service-status.ts';
 
 function installLocation(pathname = '/library.html', search = '') {
   delete window.location;
@@ -65,6 +66,13 @@ describe('error navigation', () => {
     it('maps every supported code to its html page', () => {
       expect(errorPagePath(403)).toBe('/403.html');
       expect(errorPagePath(999)).toBe('/500.html');
+    });
+
+    it('treats the service-status page as a terminal page too', () => {
+      expect(getErrorCodeFromPath('/status')).toBeNull();
+      expect(isErrorPagePath('/status')).toBe(true);
+      expect(isErrorPagePath('/status.html')).toBe(true);
+      expect(isErrorPagePath('/status/')).toBe(true);
     });
   });
 
@@ -157,6 +165,75 @@ describe('error navigation', () => {
       const location = installLocation('/toc.html');
 
       expect(routeError(new Error('boom'))).toBeNull();
+      expect(location.replace).not.toHaveBeenCalled();
+    });
+
+    it('hands a Firestore quota error to the status page, not the 429 page', () => {
+      const location = installLocation('/library.html', '?filter=epic');
+
+      const result = routeError(
+        { code: 'resource-exhausted', message: 'Quota exceeded.' },
+        { serviceHint: 'firestore' }
+      );
+
+      expect(result).toBe(429);
+      expect(location.replace).toHaveBeenCalledWith('/status.html?kind=quota&service=firestore');
+      expect(JSON.parse(sessionStorage.getItem(QUOTA_CONTEXT_KEY))).toMatchObject({
+        service: 'firestore',
+        source: '/library.html?filter=epic',
+      });
+      expect(sessionStorage.getItem(ERROR_CONTEXT_KEY)).toBeNull();
+    });
+
+    it('opens the status page only once per reset window', () => {
+      const location = installLocation('/library.html');
+      const error = { code: 'resource-exhausted', message: 'Quota exceeded.' };
+
+      expect(routeError(error, { serviceHint: 'firestore' })).toBe(429);
+      expect(routeError(error, { serviceHint: 'firestore' })).toBe(429);
+
+      expect(location.replace).toHaveBeenCalledTimes(2);
+      expect(location.replace).toHaveBeenNthCalledWith(
+        1,
+        '/status.html?kind=quota&service=firestore'
+      );
+      expect(location.replace).toHaveBeenNthCalledWith(2, '/429.html');
+    });
+
+    it('keeps a phrase-less resource-exhausted on the ordinary 429 page', () => {
+      const location = installLocation('/library.html');
+
+      expect(
+        routeError(
+          { code: 'resource-exhausted', message: 'The service is currently unavailable.' },
+          { serviceHint: 'firestore' }
+        )
+      ).toBe(429);
+
+      expect(location.replace).toHaveBeenCalledWith('/429.html');
+      expect(sessionStorage.getItem(QUOTA_CONTEXT_KEY)).toBeNull();
+    });
+
+    it('routes auth quota-exceeded to the status page without a phrase match', () => {
+      const location = installLocation('/login.html');
+
+      routeError({
+        code: 'auth/quota-exceeded',
+        message: "The project's quota for this operation has been exceeded.",
+      });
+
+      expect(location.replace).toHaveBeenCalledWith('/status.html?kind=quota&service=auth');
+    });
+
+    it('never redirects away from the status page on a replayed quota error', () => {
+      const location = installLocation('/status');
+
+      expect(
+        routeError(
+          { code: 'resource-exhausted', message: 'Quota exceeded.' },
+          { serviceHint: 'firestore' }
+        )
+      ).toBeNull();
       expect(location.replace).not.toHaveBeenCalled();
     });
   });

@@ -53,7 +53,7 @@ async function initTOC() {
     _bindFilterEvents();
   } catch (err) {
     log.error('Failed to load tales for TOC', err);
-    if (!routeError(err)) {
+    if (!routeError(err, { serviceHint: 'firestore' })) {
       _renderError();
     }
   } finally {

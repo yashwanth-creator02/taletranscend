@@ -16,7 +16,6 @@ import {
   formatResetTime,
   nextDailyReset,
   readQuotaContext,
-  STATUS_PAGE_PATH,
 } from '@/utils/service-status.ts';
 
 const SERVICES = new Set(['firestore', 'auth', 'unknown']);
@@ -121,11 +120,7 @@ function isSafeRetrySource(source) {
 
   try {
     const url = new URL(source, window.location.origin);
-    const path = url.pathname.replace(/\/$/, '');
     if (isErrorPagePath(url.pathname)) return false;
-    if (path === STATUS_PAGE_PATH || path === STATUS_PAGE_PATH.replace(/\.html$/, '')) {
-      return false;
-    }
     return url.origin === window.location.origin;
   } catch {
     return false;

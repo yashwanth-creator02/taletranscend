@@ -115,7 +115,7 @@ export async function initTalePage(authUser = null) {
     isShelved = Boolean(results[3]);
   } catch (err) {
     log.error('Hydration failed', err);
-    if (routeError(err, { fallback: 500 })) return;
+    if (routeError(err, { fallback: 500, serviceHint: 'firestore' })) return;
   }
 
   if (!tale) {

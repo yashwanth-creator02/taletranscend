@@ -80,7 +80,7 @@ export async function initLibraryPage() {
         initIcons();
       } catch (err) {
         log.error('Init failed:', err);
-        if (!routeError(err)) {
+        if (!routeError(err, { serviceHint: 'firestore' })) {
           showGridError();
         }
         readyReveal();

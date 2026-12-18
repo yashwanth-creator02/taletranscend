@@ -87,9 +87,13 @@ export interface NavigateErrorOptions {
   replace?: boolean;
 }
 
+import { detectQuotaStatus, navigateToQuotaPage, type QuotaService } from './service-status.ts';
+
 export interface RouteErrorOptions {
   fallback?: ErrorCode | null;
   source?: string;
+  /** Call site's service when the SDK code is unprefixed (Firestore's are). */
+  serviceHint?: QuotaService;
 }
 
 export interface ErrorBoundaryOptions {
@@ -123,8 +127,16 @@ export function getErrorCodeFromPath(pathname: string): ErrorCode | null {
   return isErrorCode(code) ? code : null;
 }
 
+/**
+ * Paths that must never redirect to another error page: the static error
+ * pages and the static service-status page.
+ */
+const STATUS_PATHS = new Set(['/status', '/status.html']);
+
 export function isErrorPagePath(pathname: string): boolean {
-  return getErrorCodeFromPath(pathname) !== null;
+  if (!pathname) return false;
+  const clean = pathname.split(/[?#]/)[0].replace(/\/+$/, '');
+  return STATUS_PATHS.has(clean) || getErrorCodeFromPath(pathname) !== null;
 }
 
 function readStatus(error: Record<string, unknown>): number | null {
@@ -343,8 +355,15 @@ export function readErrorContext(maxAgeMs = ERROR_CONTEXT_MAX_AGE_MS): ErrorCont
 /**
  * Classifies an error and routes to its page when a code is known. This is
  * the helper page controllers call from their init catch blocks.
+ *
+ * Quota exhaustion is checked first and handed to the status page. On that
+ * hand-off the return value is 429 even though the page navigated to is
+ * /status.html; callers only test it for truthiness ("handled").
  */
 export function routeError(error: unknown, options: RouteErrorOptions = {}): ErrorCode | null {
+  const quota = detectQuotaStatus(error, options.serviceHint);
+  if (quota && navigateToQuotaPage(quota, { source: options.source })) return 429;
+
   const code = classifyError(error, { fallback: options.fallback ?? null });
   if (!code) return null;
 
@@ -395,6 +414,9 @@ export function installErrorBoundary(options: ErrorBoundaryOptions = {}): void {
   const handle = (error: unknown, useFatalFallback: boolean): void => {
     if (isErrorPagePath(window.location.pathname)) return;
     if (isBenignError(error)) return;
+
+    const quota = detectQuotaStatus(error);
+    if (quota && navigateToQuotaPage(quota)) return;
 
     const code = classifyError(error, {
       fallback: useFatalFallback ? fatalFallback : null,

@@ -109,9 +109,7 @@ function readGuard(): string | null {
 }
 
 function isBlockedPath(pathname: string): boolean {
-  const clean = pathname.split(/[?#]/)[0].replace(/\/+$/, '');
-  if (clean === STATUS_PAGE_PATH.replace(/\.html$/, '') || clean === STATUS_PAGE_PATH) return true;
-  return isErrorPagePath(clean);
+  return isErrorPagePath(pathname);
 }
 
 /**
