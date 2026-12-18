@@ -236,6 +236,31 @@ describe('error navigation', () => {
       ).toBeNull();
       expect(location.replace).not.toHaveBeenCalled();
     });
+
+    it('does not navigate for an inline surface', () => {
+      const location = installLocation('/library.html');
+
+      expect(
+        routeError(
+          { code: 'resource-exhausted', message: 'Quota exceeded.' },
+          { serviceHint: 'firestore', surface: 'inline' }
+        )
+      ).toBeNull();
+      expect(location.replace).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(QUOTA_CONTEXT_KEY)).toBeNull();
+    });
+
+    it('keeps permission-denied at 403 even with quota-like wording', () => {
+      const location = installLocation('/library.html');
+
+      expect(
+        routeError(
+          { code: 'permission-denied', message: 'Quota exceeded.' },
+          { serviceHint: 'firestore' }
+        )
+      ).toBe(403);
+      expect(location.replace).toHaveBeenCalledWith('/403.html');
+    });
   });
 
   describe('readErrorContext', () => {

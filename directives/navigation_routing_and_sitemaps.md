@@ -130,6 +130,7 @@ TaleTranscend ships eleven standalone error documents: `400`, `401`, `403`, `404
   - Firebase Hosting: explicit exact rewrites for each code map to `/<code>.html`.
   - Vercel: `cleanUrls: true` serves `/<code>` from `<code>.html`; no explicit rewrite is required.
 - **Indexing**: every error page is `noindex` and must stay out of `sitemap.xml` and the TOC sitemap. The 404 page's visible copy is part of the archive's voice; preserve it when changing the generator.
+- **Service status page**: `src/views/status.html` is a separate noindex shell generated from `STATUS_PAGES` (same `scripts/generate-error-pages.js`, shared head template, body attribute `data-status-page` instead of `data-error-code`). `/status` is rewritten by `vite.config.js` (`scripts/lib/clean-urls.mjs`), `firebase.json` and `vercel.json`. `src/utils/service-status.ts` detects Firebase quota exhaustion, stores `tt_quota_context` and the `tt_quota_shown` guard, and `routeError()` returns `{ ok: true, kind: 'quota' }` after redirecting. `src/pages/status/status.js` imports no Firebase module on purpose; do not add a barrel import that reaches it, and do not extend the status page to Cloud Storage (requires Blaze, not used by the app).
 
 ## Tools / Scripts to Use
 

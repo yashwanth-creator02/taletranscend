@@ -87,11 +87,18 @@ export interface NavigateErrorOptions {
   replace?: boolean;
 }
 
-import { detectQuotaStatus, navigateToQuotaPage, type QuotaService } from './service-status.ts';
+import {
+  detectQuotaStatus,
+  navigateToQuotaPage,
+  shouldShowQuotaPage,
+  type QuotaService,
+} from './service-status.ts';
 
 export interface RouteErrorOptions {
   fallback?: ErrorCode | null;
   source?: string;
+  /** `inline` lets non-fatal callers show their own notice instead of navigating. */
+  surface?: 'page' | 'inline';
   /** Call site's service when the SDK code is unprefixed (Firestore's are). */
   serviceHint?: QuotaService;
 }
@@ -362,7 +369,17 @@ export function readErrorContext(maxAgeMs = ERROR_CONTEXT_MAX_AGE_MS): ErrorCont
  */
 export function routeError(error: unknown, options: RouteErrorOptions = {}): ErrorCode | null {
   const quota = detectQuotaStatus(error, options.serviceHint);
-  if (quota && navigateToQuotaPage(quota, { source: options.source })) return 429;
+  if (quota) {
+    // Non-fatal callers show quotaNotice() inline; no page navigation.
+    if (options.surface === 'inline') return null;
+
+    if (shouldShowQuotaPage(quota) && navigateToQuotaPage(quota, { source: options.source })) {
+      return 429;
+    }
+
+    // A quota replay on a status or error page must not redirect again.
+    if (typeof window !== 'undefined' && isErrorPagePath(window.location.pathname)) return null;
+  }
 
   const code = classifyError(error, { fallback: options.fallback ?? null });
   if (!code) return null;

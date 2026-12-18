@@ -16,8 +16,9 @@ import {
 } from '../service-status.ts';
 
 function installLocation(pathname = '/library.html', search = '') {
-  delete window.location;
-  window.location = {
+  const win = window as unknown as { location: Location };
+  delete (win as { location?: Location }).location;
+  win.location = {
     pathname,
     search,
     href: `http://localhost:3000${pathname}${search}`,
@@ -26,7 +27,7 @@ function installLocation(pathname = '/library.html', search = '') {
     assign: vi.fn(),
     reload: vi.fn(),
   } as unknown as Location;
-  return window.location;
+  return win.location;
 }
 
 const NOW = new Date('2026-12-19T12:00:00Z').getTime(); // Dec 19, 04:00 PST

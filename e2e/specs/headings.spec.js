@@ -31,6 +31,7 @@ const PAGES = [
   'settings',
   'login',
   'contribution',
+  'status',
   '404',
 ];
 
