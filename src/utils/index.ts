@@ -10,6 +10,7 @@ export * from './dom.utils.ts';
 export * from './sanitize.utils.ts';
 export * from './navigation.ts';
 export * from './error-navigation.ts';
+export * from './service-status.ts';
 export * from './async.utils.ts';
 export * from './network.utils.ts';
 export * from './dev.utils.ts';
